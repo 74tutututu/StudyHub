@@ -1,0 +1,100 @@
+import { ref } from "vue";
+import { ElMessage } from "element-plus";
+export type Course = {
+  id: number;
+  title: string;
+  owner: number;
+  code?: string;
+};
+export type Note = {
+  id: number;
+  title: string;
+  author: number;
+  state: string;
+  name: string;
+  bytes: number;
+  likes: number;
+  liked: boolean;
+  starred: boolean;
+};
+export type Source = { note: number; title: string; text: string };
+export type Turn = { question: string; answer: string; sources: Source[] };
+export type Question = {
+  question: string;
+  options: string[];
+  correctAnswer: number;
+  explanation: string;
+  topic: string;
+  source: Source;
+};
+export type Result = {
+  id: number;
+  submitted: string;
+  score: number;
+  answers: number[];
+  questions: Question[];
+};
+export type Stats = {
+  results: Result[];
+  topics: string[];
+  wrong: Question[];
+  count: number;
+  correct: number;
+  mode: string;
+};
+export const user = ref<{ name: string; id: number; token: string } | null>(
+  JSON.parse(sessionStorage.getItem("user") || "null"),
+);
+export function logout() {
+  sessionStorage.clear();
+  location.reload();
+}
+export async function api(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? "GET" : "POST",
+) {
+  const headers = new Headers();
+  if (user.value) headers.set("Authorization", "Bearer " + user.value.token);
+  const form = body instanceof FormData;
+  if (!form) headers.set("Content-Type", "application/json");
+  const r = await fetch(path, {
+    method,
+    headers,
+    body: form ? body : JSON.stringify(body),
+  });
+  if (!r.ok) {
+    if (r.status === 401 && user.value) logout();
+    const message = (await r.json().catch(() => ({}))).message;
+    throw Error(
+      message ||
+        (
+          {
+            401: "账号或密码不正确",
+            403: "无权访问课程",
+            404: "找不到课程或文件",
+            409: "用户名或文件名重复",
+            413: "文件太大",
+            400: "请检查输入格式",
+          } as Record<number, string>
+        )[r.status] ||
+        "操作失败，请稍后再试",
+    );
+  }
+  if (r.headers.get("content-type")?.includes("octet-stream")) return r.blob();
+  return r.status !== 204 && r.headers.get("content-type")?.includes("json")
+    ? r.json()
+    : null;
+}
+export function error(e: unknown) {
+  ElMessage.error(e instanceof Error ? e.message : "网络请求失败");
+}
+export async function download(course: number, note: number, title: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    await api("/api/courses/" + course + "/notes/" + note),
+  );
+  link.download = title;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+}

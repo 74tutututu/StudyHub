@@ -1,0 +1,201 @@
+package hub;
+
+import static org.springframework.http.HttpStatus.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
+import java.util.*;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.core.env.Environment;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class WeKnoraClient {
+  final JdbcTemplate db;
+  final Environment env;
+  final RestClient api;
+
+  WeKnoraClient(JdbcTemplate db, Environment e) {
+    this.db = db;
+    env = e;
+    var f = new SimpleClientHttpRequestFactory();
+    f.setConnectTimeout(Duration.ofSeconds(4));
+    f.setReadTimeout(Duration.ofSeconds(30));
+    api =
+        "live".equals(e.getProperty("MODE"))
+            ? RestClient.builder()
+                .requestFactory(f)
+                .baseUrl(e.getRequiredProperty("WEKNORA_URL") + "/api/v1")
+                .defaultHeader("X-API-Key", e.getRequiredProperty("WEKNORA_KEY"))
+                .build()
+            : null;
+  }
+
+  static String remoteId(JsonNode node) {
+    String id = node.path("data").path("id").asText("");
+    if (id.isBlank()) throw new IllegalStateException("Missing knowledge id");
+    return id;
+  }
+
+  synchronized void process(long id) throws Exception {
+    var rows =
+        db.queryForList(
+            "select n.*,c.kb from notes n join courses c on c.id=n.course where n.id=? and state in"
+                + " ('QUEUED','PENDING')",
+            id);
+    if (rows.isEmpty()) return;
+    var n = rows.get(0);
+    String name = (String) n.get("title");
+    byte[] bytes = (byte[]) n.get("content");
+    if (api == null) {
+      String text;
+      if (name.toLowerCase().endsWith(".pdf")) {
+        try (var pdf = Loader.loadPDF(bytes)) {
+          text = new PDFTextStripper().getText(pdf);
+        }
+      } else text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+      if (text.isBlank()) throw new IllegalArgumentException("Empty text");
+      db.update("update notes set state='READY',body=? where id=?", text.replace("\0", ""), id);
+      return;
+    }
+    String kb = (String) n.get("kb"), remote = (String) n.get("remote_id");
+    if (kb == null) {
+      kb =
+          remoteId(
+              api.post()
+                  .uri("/knowledge-bases")
+                  .body(
+                      Map.of(
+                          "name",
+                          "StudyHub-" + n.get("course"),
+                          "type",
+                          "document",
+                          "embedding_model_id",
+                          env.getRequiredProperty("EMBEDDING_ID"),
+                          "summary_model_id",
+                          env.getRequiredProperty("SUMMARY_ID")))
+                  .retrieve()
+                  .body(JsonNode.class));
+      db.update("update courses set kb=? where id=?", kb, n.get("course"));
+    }
+    if (remote == null) {
+      var form = new LinkedMultiValueMap<String, Object>();
+      form.add(
+          "file",
+          new ByteArrayResource(bytes) {
+            public String getFilename() {
+              return name;
+            }
+          });
+      remote =
+          remoteId(
+              api.post()
+                  .uri("/knowledge-bases/{kb}/knowledge/file", kb)
+                  .body(form)
+                  .retrieve()
+                  .body(JsonNode.class));
+      db.update("update notes set remote_id=? where id=?", remote, id);
+    }
+    String status =
+        api.get()
+            .uri("/knowledge/{id}", remote)
+            .retrieve()
+            .body(JsonNode.class)
+            .path("data")
+            .path("parse_status")
+            .asText();
+    String state =
+        switch (status) {
+          case "completed" -> "READY";
+          case "failed" -> "FAILED";
+          default -> "PENDING";
+        };
+    db.update("update notes set state=?,due=now()+interval '5 seconds' where id=?", state, id);
+  }
+
+  synchronized void delete(long course, long note, long user, long owner) {
+    var rows =
+        db.queryForList("select author,remote_id from notes where id=? and course=?", note, course);
+    if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND);
+    var row = rows.get(0);
+    if (user != owner && user != (long) row.get("author"))
+      throw new ResponseStatusException(FORBIDDEN);
+    if (row.get("remote_id") != null) {
+      if (api == null) throw new ResponseStatusException(CONFLICT);
+      api.delete().uri("/knowledge/{id}", row.get("remote_id")).retrieve().toBodilessEntity();
+    }
+    db.update("delete from notes where id=?", note);
+  }
+
+  record Source(String title, String text, long note) {}
+
+  static int score(String query, String line) {
+    var lower = line.toLowerCase(Locale.ROOT);
+    return (int)
+            Arrays.stream(query.toLowerCase(Locale.ROOT).split("[^a-z0-9]+"))
+                .filter(w -> w.length() >= 2 && lower.contains(w))
+                .distinct()
+                .count()
+        + (int)
+            query
+                .codePoints()
+                .filter(c -> Character.isIdeographic(c) && line.indexOf(c) >= 0)
+                .distinct()
+                .count();
+  }
+
+  List<Source> search(long course, String query, boolean exam) {
+    if (query == null || query.length() > 500) throw new ResponseStatusException(BAD_REQUEST);
+    var docs =
+        db.queryForList(
+            "select id,title,remote_id,body from notes where course=? and state='READY' order by id"
+                + " desc",
+            course);
+    if (docs.isEmpty()) return List.of();
+    var result = new ArrayList<Source>();
+    if (api == null) {
+      for (var doc : docs) {
+        var text = (String) doc.get("body");
+        if (text == null) continue;
+        for (String line : text.split("[\\r\\n。！？]+|(?<=\\.)\\s+")) {
+          if (line.length() > 3 && (exam || score(query, line) > 0))
+            result.add(
+                new Source(
+                    (String) doc.get("title"),
+                    line.substring(0, Math.min(800, line.length())),
+                    (long) doc.get("id")));
+        }
+      }
+      result.sort(Comparator.comparingInt((Source s) -> score(query, s.text)).reversed());
+    } else {
+      String kb = db.queryForObject("select kb from courses where id=?", String.class, course);
+      if (kb == null) return List.of();
+      var hits =
+          api.post()
+              .uri("/knowledge-bases/{id}/hybrid-search", kb)
+              .body(Map.of("query_text", query, "match_count", 12, "vector_threshold", 0.45))
+              .retrieve()
+              .body(JsonNode.class)
+              .path("data");
+      for (var hit : hits)
+        for (var d : docs)
+          if (hit.path("knowledge_id").asText().equals(d.get("remote_id"))) {
+            var text = hit.path("content").asText("");
+            if (!text.isBlank())
+              result.add(
+                  new Source(
+                      (String) d.get("title"),
+                      text.substring(0, Math.min(1200, text.length())),
+                      (long) d.get("id")));
+          }
+    }
+    return result.stream().limit(exam ? 12 : 4).toList();
+  }
+}

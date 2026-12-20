@@ -1,0 +1,8 @@
+*
+!frontend
+frontend/*
+!frontend/dist
+!frontend/Dockerfile
+!infrastructure
+infrastructure/*
+!infrastructure/nginx
