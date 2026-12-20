@@ -1,0 +1,2 @@
+WeKnora v0.9.1 © 2026 Tencent. See infrastructure/weknora/LICENSE.
+frontend/src/notes/ProgressRing.vue derives from https://github.com/Tencent/WeKnora/blob/v0.9.1/frontend/src/components/upload-tasks/ProgressRing.vue (plain CSS, local duration). Chat and citation UI implemented independently. WeKnora server accessed via HTTP, distributed separately. The XA configuration follows the pattern of CST3492 Lecture 10 jta-examples. No course files are bundled.
