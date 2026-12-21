@@ -2,6 +2,10 @@ package hub;
 
 import static org.springframework.http.HttpStatus.*;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.*;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
@@ -11,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "401", description = "缺少有效令牌", content = @Content)
 @RestController
 @RequestMapping("/api/courses")
 class Courses {
@@ -35,6 +41,8 @@ class Courses {
     return result.get(0);
   }
 
+  @Operation(summary = "我的课程，仅所有者可见邀请码")
+  @ApiResponse(responseCode = "200", description = "课程数组")
   @GetMapping
   List<?> list(Principal p, @RequestParam(defaultValue = "0") int page) {
     return db.queryForList(
@@ -44,9 +52,12 @@ class Courses {
         Math.max(0L, page * 50L));
   }
 
-  record Title(@NotBlank @Size(max = 100) String title) {}
+  record Title(@Schema(example = "Java Lab") @NotBlank @Size(max = 100) String title) {}
 
   @Transactional
+  @Operation(summary = "创建课程并成为所有者")
+  @ApiResponse(responseCode = "200", description = "课程 id")
+  @ApiResponse(responseCode = "400", description = "请求字段或文件无效", content = @Content)
   @PostMapping
   Map<?, ?> create(Principal p, @RequestBody @Valid Title t) {
     var id =
@@ -60,6 +71,14 @@ class Courses {
     return Map.of("id", id);
   }
 
+  @Operation(summary = "用邀请码加入课程")
+  @ApiResponse(responseCode = "200", description = "课程 id")
+  @ApiResponse(responseCode = "404", description = "邀请码无效", content = @Content)
+  @io.swagger.v3.oas.annotations.parameters.RequestBody(
+      content =
+          @Content(
+              mediaType = "application/json",
+              examples = @ExampleObject(value = "{\"code\":\"replace-with-course-code\"}")))
   @PostMapping("/join")
   Map<?, ?> join(Principal p, @RequestBody Map<String, String> body) {
     var ids = db.queryForList("select id from courses where code=?", Long.class, body.get("code"));
@@ -68,6 +87,9 @@ class Courses {
     return Map.of("id", ids.get(0));
   }
 
+  @Operation(summary = "查看成员及已就绪上传数量")
+  @ApiResponse(responseCode = "200", description = "成员数组")
+  @ApiResponse(responseCode = "403", description = "无操作权限", content = @Content)
   @GetMapping("/{id}/members")
   List<?> members(Principal p, @PathVariable long id) {
     check(id, p);
@@ -78,6 +100,9 @@ class Courses {
         id);
   }
 
+  @Operation(summary = "退出课程或由所有者移除成员")
+  @ApiResponse(responseCode = "200", description = "已移除")
+  @ApiResponse(responseCode = "403", description = "无操作权限", content = @Content)
   @DeleteMapping("/{id}/members/{student}")
   void remove(Principal p, @PathVariable long id, @PathVariable long student) {
     long owner = check(id, p);
