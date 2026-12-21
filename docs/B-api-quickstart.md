@@ -1,6 +1,6 @@
 # Learning API · A、C 快速调用
 
-按[验收手册](B-manual-acceptance.md)启动后，在一个 Bash 终端逐段执行。使用临时账号，关闭 shell 调试输出。注册和登录返回 id、name、token。下列脚本只保存令牌到变量。状态码输出到 stderr，响应体在 stdout。
+需要 curl 7.82 或更高版本。按[验收手册](B-manual-acceptance.md)启动后，在一个 Bash 终端逐段执行。使用临时账号，关闭 shell 调试输出。注册和登录返回 id、name、token。下列脚本只保存令牌到变量。状态码输出到 stderr，响应体在 stdout。
 
 ## 账号准备
 
@@ -45,6 +45,12 @@ printf 'AlphaGuide explains Java transactions.\n' > "$work/alpha.txt"
 note=$(api "$bob" "$course/notes" -F "file=@$work/alpha.txt" | jq -er .id)
 api "$alice" "$course/notes/$note" -o "$work/copy.txt"
 cmp "$work/alpha.txt" "$work/copy.txt" && echo MATCH
+for attempt in {1..20}; do
+  state=$(api "$bob" "$course/notes" | jq -r --argjson n "$note" '.[] | select(.id==$n) | .state')
+  echo "$state"
+  [[ $state == READY || $state == FAILED ]] && break
+  sleep 1
+done
 api "$bob" "$course/notes" | jq .
 api "$bob" "$course/access"
 api "$bob" "$course/sources" --json '{"query":"AlphaGuide","exam":false}' | jq .
