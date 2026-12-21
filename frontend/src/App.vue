@@ -1,40 +1,68 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { BookOpen, LogOut, Plus, Users, Library } from "lucide-vue-next";
-import { api, user, logout, error, type Course } from "./api";
+import {
+  BookOpen,
+  LogOut,
+  Plus,
+  Users,
+  Library,
+  BookMarked,
+  X,
+} from "lucide-vue-next";
+import { api, user, logout, error, mockMode, type Course } from "./api";
 import Login from "./courses/Login.vue";
 import Workspace from "./courses/Workspace.vue";
 
 const courses = ref<Course[]>([]);
 const selected = ref<Course>();
-const title = ref(""),
-  code = ref(""),
-  busy = ref(false);
+const entry = ref<HTMLDialogElement>();
+const joining = ref(false);
+const value = ref("");
+const loading = ref(false);
+const busy = ref(false);
+const failed = ref(false);
+
 async function refresh(id?: number) {
-  const rows: Course[] = [];
-  for (let page = 0; ; page++) {
-    const batch: Course[] = await api("/api/courses?page=" + page);
-    rows.push(...batch);
-    if (batch.length < 50) break;
+  loading.value = true;
+  failed.value = false;
+  try {
+    const rows: Course[] = [];
+    for (let page = 0; ; page++) {
+      const batch: Course[] = await api("/api/courses?page=" + page);
+      rows.push(...batch);
+      if (batch.length < 50) break;
+    }
+    courses.value = rows;
+    selected.value = rows.find((c) => c.id === id) ?? rows[0];
+  } catch (e) {
+    failed.value = true;
+    error(e);
+  } finally {
+    loading.value = false;
   }
-  courses.value = rows;
-  selected.value = rows.find((c) => c.id === id) ?? rows[0];
 }
 watch(
   user,
   (u) => {
-    if (u) refresh().catch(error);
+    if (u) refresh();
   },
   { immediate: true },
 );
-async function save(join: boolean) {
+
+function open(join: boolean) {
+  joining.value = join;
+  value.value = "";
+  entry.value?.showModal();
+}
+async function save() {
+  if (!value.value || busy.value) return;
   busy.value = true;
   try {
-    const result = join
-      ? await api("/api/courses/join", { code: code.value })
-      : await api("/api/courses", { title: title.value });
+    const result = joining.value
+      ? await api("/api/courses/join", { code: value.value })
+      : await api("/api/courses", { title: value.value });
+    entry.value?.close();
     await refresh(result.id);
-    title.value = code.value = "";
   } catch (e) {
     error(e);
   } finally {
@@ -44,50 +72,91 @@ async function save(join: boolean) {
 </script>
 <template>
   <Login v-if="!user" />
-  <main v-else class="shell">
-    <header>
-      <div class="brand"><BookOpen /> StudyHub</div>
-      <span>{{ user.name }}</span
-      ><button @click="logout"><LogOut />退出</button>
-    </header>
-    <div class="grid">
-      <aside>
-        <h3><Library />我的课程</h3>
+  <template v-else>
+    <header class="top">
+      <div class="shell">
+        <div class="brand"><BookOpen />StudyHub</div>
+        <span v-if="mockMode" class="demo">模拟环境</span>
+        <span class="account">{{ user.name }}</span>
         <button
-          v-for="course in courses"
-          :key="course.id"
-          :class="{ active: selected?.id === course.id }"
-          @click="selected = course"
+          class="quiet"
+          aria-label="退出登录"
+          title="退出登录"
+          @click="logout"
         >
-          {{ course.title }}
+          <LogOut />
         </button>
-        <form @submit.prevent="save(false)">
-          <input
-            v-model.trim="title"
-            required
-            placeholder="新课程名称"
-            aria-label="课程名称"
-            maxlength="100"
-          />
-          <button class="primary" :disabled="busy || !title">
+      </div>
+    </header>
+    <main class="shell grid">
+      <aside class="panel">
+        <h3><Library />我的课程</h3>
+        <nav class="courses" aria-label="我的课程">
+          <button
+            v-for="course in courses"
+            :key="course.id"
+            :aria-current="selected?.id === course.id ? 'page' : undefined"
+            @click="selected = course"
+          >
+            <BookMarked />{{ course.title }}
+          </button>
+        </nav>
+        <div class="actions">
+          <button :disabled="busy || loading" @click="open(false)">
             <Plus />创建课程
           </button>
-        </form>
-        <form @submit.prevent="save(true)">
-          <input
-            v-model.trim="code"
-            required
-            placeholder="输入邀请码"
-            aria-label="邀请码"
-          />
-          <button :disabled="busy || !code"><Users />加入课程</button>
-        </form>
+          <button :disabled="busy || loading" @click="open(true)">
+            <Users />加入课程
+          </button>
+        </div>
       </aside>
-      <Workspace v-if="selected" :key="selected.id" :course="selected" />
-      <section v-else>
-        <h2>从一门课开始</h2>
-        <p>创建课程并把邀请码发给同学，或使用已有的邀请码加入。</p>
-      </section>
-    </div>
-  </main>
+      <div v-if="failed" class="panel empty">
+        <p>课程加载失败</p>
+        <button @click="refresh(selected?.id)">重试</button>
+      </div>
+      <Workspace v-else-if="selected" :key="selected.id" :course="selected" />
+      <div v-else class="panel empty">
+        <template v-if="loading">正在加载课程…</template>
+        <template v-else>
+          <h2>从一门课开始</h2>
+          <p>创建课程并把邀请码发给同学，或使用已有的邀请码加入。</p>
+        </template>
+      </div>
+    </main>
+    <dialog
+      ref="entry"
+      aria-labelledby="entry-title"
+      @cancel="busy && $event.preventDefault()"
+    >
+      <form @submit.prevent="save">
+        <div class="row">
+          <h3 id="entry-title">{{ joining ? "加入课程" : "创建课程" }}</h3>
+          <button
+            type="button"
+            class="quiet"
+            :disabled="busy"
+            aria-label="关闭"
+            @click="entry?.close()"
+          >
+            <X />
+          </button>
+        </div>
+        <label
+          >{{ joining ? "邀请码" : "课程名称" }}
+          <input
+            v-model.trim="value"
+            autofocus
+            required
+            maxlength="100"
+            :placeholder="
+              joining ? '输入课程创建者分享的邀请码' : '例如：计算机网络'
+            "
+          />
+        </label>
+        <button class="primary" :disabled="busy || !value">
+          {{ busy ? "请稍候…" : joining ? "确认加入" : "确认创建" }}
+        </button>
+      </form>
+    </dialog>
+  </template>
 </template>
