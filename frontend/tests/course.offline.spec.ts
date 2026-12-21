@@ -88,4 +88,30 @@ test("two students share a PDF and a non-member is refused", async ({
   await expect(student.getByText("本次回答没有可核对的引用。")).toBeVisible();
   await button(owner, "课程问答").click();
   await expect(owner.getByText("还没有提问记录")).toBeVisible();
+  await button(student, "模拟考试").click();
+  await student.getByLabel("复习主题").fill("TCP");
+  const generated = student.waitForResponse((r) => r.url().endsWith("/exams"));
+  await button(student, "生成试卷").click();
+  const paper = await (await generated).json();
+  expect(paper.questions).toHaveLength(5);
+  for (const q of paper.questions) {
+    expect(Object.keys(q).sort()).toEqual(["options", "question"]);
+    expect(q.options).toHaveLength(4);
+  }
+  const groups = student.locator("fieldset");
+  await expect(groups).toHaveCount(5);
+  await expect(button(student, "交卷")).toBeDisabled();
+  for (let i = 0; i < 5; i++)
+    await groups.nth(i).getByRole("radio").first().check();
+  await button(student, "共享笔记").click();
+  await button(student, "模拟考试").click();
+  const graded = student.waitForResponse((r) =>
+    r.url().endsWith("/exams/" + paper.id),
+  );
+  await button(student, "交卷").click();
+  const result = await (await graded).json();
+  expect(result.answers).toEqual([0, 0, 0, 0, 0]);
+  await expect(
+    student.getByText("答对 " + result.score + " / 5 题"),
+  ).toBeVisible();
 });

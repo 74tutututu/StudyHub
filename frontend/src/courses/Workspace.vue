@@ -13,6 +13,7 @@ import { type Course } from "../api";
 import Books from "../Books.vue";
 import NoteList from "../notes/NoteList.vue";
 import CourseChat from "../review/CourseChat.vue";
+import ExamPanel from "../review/ExamPanel.vue";
 import "../review/review.css";
 
 defineProps<{ course: Course }>();
@@ -66,7 +67,8 @@ async function copy(code: string) {
       <KeepAlive>
         <CourseChat v-if="active === '课程问答'" :course="course.id" />
       </KeepAlive>
-      <p v-if="!['共享笔记', '课程问答'].includes(active)" class="empty">
+      <ExamPanel v-show="active === '模拟考试'" :course="course.id" />
+      <p v-if="['错题本', '学习统计'].includes(active)" class="empty">
         {{ active }}正在准备中
       </p>
     </div>
