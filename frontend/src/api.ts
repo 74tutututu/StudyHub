@@ -1,10 +1,12 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
+export const mockMode = import.meta.env.DEV && import.meta.env.MODE === "mock";
+export const sessionKey = mockMode ? "studyhub-demo" : "user";
 export type Course = {
   id: number;
   title: string;
   owner: number;
-  code?: string;
+  code?: string | null;
 };
 export type Note = {
   id: number;
@@ -43,10 +45,10 @@ export type Stats = {
   mode: string;
 };
 export const user = ref<{ name: string; id: number; token: string } | null>(
-  JSON.parse(sessionStorage.getItem("user") || "null"),
+  JSON.parse(sessionStorage.getItem(sessionKey) || "null"),
 );
 export function logout() {
-  sessionStorage.clear();
+  sessionStorage.removeItem(sessionKey);
   location.reload();
 }
 export async function api(

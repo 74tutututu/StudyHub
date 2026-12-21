@@ -64,3 +64,9 @@ npm run build
 默认开发命令 `npm run dev` 在本地使用 Vite（默认 5173）。`/api` 代理至 Learning 的 18081 端口，`/review` 代理至 Review 的 18082 端口。浏览器使用同源相对路径，无需设置前端密钥或模型变量。
 
 构建输出在 `frontend/dist/`。从仓库根目录执行 `docker build -f frontend/Dockerfile -t studyhub-web .`，镜像使用团队的 Nginx 配置。Compose 的 `PORT` 默认为 8096，映射到容器的 80 端口。后端 `MODE=offline` 仍需运行 Java 服务。
+
+## 不启动后端的界面预览
+
+安装依赖后运行 `npm run dev:mock`，用两个浏览器窗口打开 http://localhost:5174 。选林一查看「计算机网络」的示例笔记，选陈雨输入 `net-2026` 加入。也可新建课程，用新邀请码加入。上传非敏感的示例文件，等待两轮刷新后在另一窗口手动刷新并下载。
+
+此模式只供本机预览。Vite 在内存中模拟登录、课程、文件与状态变化，重启即清空，不进行真实身份校验或文档解析。未模拟的请求不会转发给 Java 服务。执行 `npm run test:mock` 可单独验证模拟请求。
