@@ -6,7 +6,7 @@ const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "./tests",
   testMatch: offline ? "**/*.offline.spec.ts" : "**/*.mock.spec.ts",
-  timeout: 60000,
+  timeout: process.env.STUDYHUB_CAPTURE === "1" ? 120000 : 60000,
   expect: { timeout: 10000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

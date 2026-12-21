@@ -64,6 +64,7 @@ export async function api(
     method,
     headers,
     body: form ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(95000),
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
@@ -94,8 +95,14 @@ export async function api(
     ? r.json()
     : null;
 }
+export function messageOf(e: unknown) {
+  if (e instanceof DOMException && e.name === "TimeoutError")
+    return "请求超时，请检查服务状态后重试";
+  if (e instanceof TypeError) return "服务连接失败，请稍后再试";
+  return e instanceof Error ? e.message : "网络请求失败";
+}
 export function error(e: unknown) {
-  ElMessage.error(e instanceof Error ? e.message : "网络请求失败");
+  ElMessage.error(messageOf(e));
 }
 export async function download(course: number, note: number, title: string) {
   const link = document.createElement("a");

@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { demoReview } from "./review.mjs";
 
 const users = [
   { id: 1, name: "林一", token: "demo-owner" },
@@ -12,6 +13,7 @@ function seedNote(id, title, text) {
 
 // Each Vite server owns a single classroom shared by its browser sessions.
 export function createDemo() {
+  const review = demoReview();
   const courses = [
     {
       id: 2,
@@ -99,10 +101,14 @@ export function createDemo() {
       if (!course.members.includes(user.id)) course.members.push(user.id);
       return json({ id: course.id });
     }
-    const route = pathname.match(/^\/api\/courses\/(\d+)\/notes(?:\/(\d+))?$/);
+    const reviewRoute = pathname.match(/^\/review\/(\d+)\/(.+)$/);
+    const route =
+      reviewRoute ??
+      pathname.match(/^\/api\/courses\/(\d+)\/notes(?:\/(\d+))?$/);
     if (!route) return fail(404, "此接口尚未模拟");
     const course = courses.find((c) => c.id === Number(route[1]));
     if (!course?.members.includes(user.id)) return fail(403, "无权访问该课程");
+    if (reviewRoute) return review(request, course, user, reviewRoute[2]);
     if (get && route[2]) {
       const note = course.notes.find((n) => n.id === Number(route[2]));
       return note
