@@ -82,6 +82,13 @@ class Auth {
     }
   }
 
+  // The default MVC validation warning includes the rejected field value.
+  @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+  @ResponseStatus(BAD_REQUEST)
+  Map<String, Object> invalidCredentials() {
+    return Map.of("status", 400, "error", "Bad Request");
+  }
+
   @PostMapping("/register")
   Map<String, Object> register(@RequestBody @Valid Credentials c) {
     if (db.update(

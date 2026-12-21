@@ -7,6 +7,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class AuthTest extends HttpTestBase {
   @Test
+  @org.junit.jupiter.api.extension.ExtendWith(
+      org.springframework.boot.test.system.OutputCaptureExtension.class)
+  void invalidPasswordStaysOutOfLogs(org.springframework.boot.test.system.CapturedOutput logs)
+      throws Exception {
+    for (var action : java.util.List.of("register", "login"))
+      auth(action, unique("User"), "xTest9", 400);
+    assertFalse(logs.getAll().contains("xTest9"));
+  }
+
+  @Test
   void loginAndBearer() throws Exception {
     String name = unique("Alice");
     var created = auth("register", name, PASSWORD, 200);
