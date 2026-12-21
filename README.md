@@ -4,6 +4,8 @@ CST3492 Assignment B · 协作式课程笔记与期末复习平台
 
 **[四人分工、每日验收和工作流程图](docs/StudyHub-四人分工与工作流程.md)**
 
+[A 的前端联调记录、英文用户手册、演示录屏和答辩材料](docs/frontend/README.md)
+
 | 负责人 | 目录 | 当前范围 |
 |---|---|---|
 | A · 前端 | [frontend/](frontend/README.md) | Vue 3 + TypeScript。账号、课程、共享笔记、引用问答、考试判分、错题重练及统计。已联调本地离线服务，在线模型待验证 |
