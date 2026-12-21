@@ -22,6 +22,9 @@ class TransactionTest {
   @DynamicPropertySource
   static void config(DynamicPropertyRegistry r) {
     pg.start();
+    String broker = "test-" + java.util.UUID.randomUUID();
+    r.add("broker.name", () -> broker);
+    r.add("broker.directory", () -> "target/" + broker);
     r.add("DB_URL", pg::getJdbcUrl);
     r.add("DB_PASSWORD", pg::getPassword);
   }

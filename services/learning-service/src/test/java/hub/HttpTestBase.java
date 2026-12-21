@@ -28,6 +28,9 @@ abstract class HttpTestBase {
   @DynamicPropertySource
   static void config(DynamicPropertyRegistry r) {
     pg.start();
+    String broker = "test-" + java.util.UUID.randomUUID();
+    r.add("broker.name", () -> broker);
+    r.add("broker.directory", () -> "target/" + broker);
     r.add("DB_URL", pg::getJdbcUrl);
     r.add("DB_PASSWORD", pg::getPassword);
   }
@@ -96,5 +99,57 @@ abstract class HttpTestBase {
   User register(String name) throws Exception {
     var r = auth("register", unique(name), PASSWORD, 200);
     return new User(r.required("id").asLong(), r.required("token").asText());
+  }
+
+  record Course(long id, String code) {
+    String path() {
+      return COURSES + "/" + id;
+    }
+  }
+
+  Course course(User owner) throws Exception {
+    long id =
+        call(owner, "POST", COURSES, Map.of("title", unique("Study")), 200).required("id").asLong();
+    for (var entry : call(owner, "GET", COURSES, null, 200)) {
+      if (entry.required("id").asLong() == id) {
+        String code = entry.required("code").asText("");
+        assertFalse(code.isBlank());
+        return new Course(id, code);
+      }
+    }
+    throw new AssertionError("missing owned course");
+  }
+
+  void join(User user, Course course) throws Exception {
+    assertEquals(
+        course.id(),
+        call(user, "POST", COURSES + "/join", Map.of("code", course.code()), 200)
+            .required("id")
+            .asLong());
+  }
+
+  JsonNode upload(User user, Course course, String filename, byte[] content, int status)
+      throws Exception {
+    var boundary = UUID.randomUUID().toString();
+    var form = new java.io.ByteArrayOutputStream();
+    form.write(
+        ("--"
+                + boundary
+                + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
+                + filename
+                + "\"\r\nContent-Type: application/octet-stream\r\n\r\n")
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    form.write(content);
+    form.write(
+        ("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    return json.readTree(
+        send(
+                user,
+                "POST",
+                course.path() + "/notes",
+                "multipart/form-data; boundary=" + boundary,
+                form.toByteArray(),
+                status)
+            .body());
   }
 }
