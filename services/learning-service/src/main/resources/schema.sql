@@ -8,3 +8,6 @@ create table if not exists notes(
  attempts int default 0, due timestamptz default now(), created timestamptz default now(), unique(course,title));
 create index if not exists note_course on notes(course,id desc);
 create table if not exists reactions(note bigint references notes on delete cascade, student bigint references users, kind text, primary key(note,student,kind));
+
+-- Existing live uploads get a deadline on their next status check.
+alter table notes add column if not exists parse_deadline timestamptz;
