@@ -8,8 +8,17 @@ const name = ref(""),
   register = ref(false),
   busy = ref(false);
 async function submit(demoName?: string) {
+  if (busy.value) return;
   busy.value = true;
   try {
+    if (!demoName && !/^[\p{L}0-9_-]{2,32}$/u.test(name.value))
+      throw Error("用户名限 2–32 个字母、汉字、数字、下划线或短横线");
+    if (
+      !demoName &&
+      (!password.value.trim() ||
+        new TextEncoder().encode(password.value).length > 72)
+    )
+      throw Error("密码不能为空或超过 72 字节");
     user.value = await api(
       "/api/auth/" + (register.value ? "register" : "login"),
       demoName

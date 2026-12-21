@@ -68,6 +68,12 @@ export async function api(
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
     const message = (await r.json().catch(() => ({}))).message;
+    if (path === "/api/courses/join" && r.status === 404)
+      throw Error("邀请码无效");
+    if (path === "/api/auth/register" && r.status === 409)
+      throw Error("用户名已存在");
+    if (path.endsWith("/notes") && r.status === 409)
+      throw Error("该课程已有同名文件");
     throw Error(
       message ||
         (
