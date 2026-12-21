@@ -76,4 +76,16 @@ test("two students share a PDF and a non-member is refused", async ({
   expect(await readFile(await (await download).path())).toEqual(
     await readFile(file),
   );
+  await button(student, "课程问答").click();
+  await student.getByLabel("问题").fill("TCP");
+  await button(student, "提问").click();
+  await student.locator(".citation summary").first().click();
+  await expect(student.locator("blockquote").first()).toContainText(
+    "acknowledgements",
+  );
+  await student.getByLabel("问题").fill("xyznoresult");
+  await button(student, "提问").click();
+  await expect(student.getByText("本次回答没有可核对的引用。")).toBeVisible();
+  await button(owner, "课程问答").click();
+  await expect(owner.getByText("还没有提问记录")).toBeVisible();
 });

@@ -12,6 +12,8 @@ import { ElMessage } from "element-plus";
 import { type Course } from "../api";
 import Books from "../Books.vue";
 import NoteList from "../notes/NoteList.vue";
+import CourseChat from "../review/CourseChat.vue";
+import "../review/review.css";
 
 defineProps<{ course: Course }>();
 const tabs = [
@@ -61,7 +63,12 @@ async function copy(code: string) {
         </button>
       </nav>
       <NoteList v-show="active === '共享笔记'" :course="course" />
-      <p v-if="active !== '共享笔记'" class="empty">{{ active }}正在准备中</p>
+      <KeepAlive>
+        <CourseChat v-if="active === '课程问答'" :course="course.id" />
+      </KeepAlive>
+      <p v-if="!['共享笔记', '课程问答'].includes(active)" class="empty">
+        {{ active }}正在准备中
+      </p>
     </div>
   </section>
 </template>

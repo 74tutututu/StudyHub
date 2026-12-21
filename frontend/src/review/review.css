@@ -1,0 +1,19 @@
+.query {
+  display: flex;
+  gap: 12px;
+}
+.query button {
+  flex: none;
+}
+.pane [role="alert"] {
+  color: #ac3d22;
+  background: #fff4ef;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+@media (max-width: 500px) {
+  .query {
+    flex-direction: column;
+  }
+}
