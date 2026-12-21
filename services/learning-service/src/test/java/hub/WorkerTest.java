@@ -12,14 +12,46 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.test.context.*;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class WorkerTest extends HttpTestBase {
+  // Observe the worker thread before entering the synchronous HTTP client.
+  @TestConfiguration
+  static class Probe {
+    @Bean
+    @Primary
+    ObservedClient observedClient(JdbcTemplate db, Environment env) {
+      return new ObservedClient(db, env);
+    }
+  }
+
+  static class ObservedClient extends WeKnoraClient {
+    volatile boolean transactionActive = true;
+
+    ObservedClient(JdbcTemplate db, Environment env) {
+      super(db, env);
+    }
+
+    @Override
+    synchronized void process(long id) throws Exception {
+      transactionActive = TransactionSynchronizationManager.isActualTransactionActive();
+      super.process(id);
+    }
+  }
+
+  @Autowired ObservedClient observed;
   static KnowledgeStub stub;
   @Autowired BrokerService broker;
   @Autowired JmsTemplate bus;
-  @Autowired org.springframework.transaction.support.TransactionTemplate tx;
+  @Autowired TransactionTemplate tx;
 
   @DynamicPropertySource
   static void live(DynamicPropertyRegistry r) throws Exception {
@@ -60,6 +92,8 @@ class WorkerTest extends HttpTestBase {
       id = upload(user, c, "async.txt", "Java".getBytes(), 200).required("id").asLong();
       long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
       assertTrue(stub.entered.await(5, TimeUnit.SECONDS));
+      assertFalse(observed.transactionActive);
+      // A second connection can see the committed note while remote parsing is blocked.
       assertEquals("QUEUED", state(id));
       assertEquals(
           "doc" + (uploads + 1),
