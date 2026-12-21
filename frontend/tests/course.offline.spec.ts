@@ -101,8 +101,32 @@ test("two students share a PDF and a non-member is refused", async ({
   const groups = student.locator("fieldset");
   await expect(groups).toHaveCount(5);
   await expect(button(student, "交卷")).toBeDisabled();
-  for (let i = 0; i < 5; i++)
-    await groups.nth(i).getByRole("radio").first().check();
+  // Use only the visible handout to choose answers. The offline service shuffles the options.
+  const handout = [
+    "STUDYHUB     /     NETWORKING",
+    "Networking essentials",
+    "TCP uses acknowledgements to support reliable delivery.",
+    "UDP sends datagrams without a delivery guarantee.",
+    "DNS maps domain names to IP addresses.",
+    "HTTP defines requests and responses for web resources.",
+    "Routers forward packets between networks.",
+    "Course notes for the two-student practice session",
+  ]
+    .join(" ")
+    .replace(/\s+/g, " ");
+  const choices: number[] = [];
+  for (const [i, q] of paper.questions.entries()) {
+    const line = q.question
+      .split(" · ")[1]
+      .replace(/^\d+\s*/, "")
+      .replace(/\s+/g, " ");
+    const answer = q.options.findIndex((option: string) =>
+      handout.includes(line.replaceAll("____", option)),
+    );
+    expect(answer).toBeGreaterThanOrEqual(0);
+    choices.push(i === 0 ? (answer + 1) % 4 : answer);
+    await groups.nth(i).getByRole("radio").nth(choices[i]).check();
+  }
   await button(student, "共享笔记").click();
   await button(student, "模拟考试").click();
   const graded = student.waitForResponse((r) =>
@@ -110,8 +134,23 @@ test("two students share a PDF and a non-member is refused", async ({
   );
   await button(student, "交卷").click();
   const result = await (await graded).json();
-  expect(result.answers).toEqual([0, 0, 0, 0, 0]);
+  expect(result.answers).toEqual(choices);
+  expect(result.score).toBe(4);
   await expect(
     student.getByText("答对 " + result.score + " / 5 题"),
   ).toBeVisible();
+  await button(student, "错题本").click();
+  await button(student, "开始重练").click();
+  await expect(groups).toHaveCount(1);
+  await groups
+    .getByRole("radio")
+    .nth(result.questions[0].correctAnswer)
+    .check();
+  await button(student, "交卷").click();
+  await expect(student.getByText("答对 1 / 1 题")).toBeVisible();
+  await button(student, "错题本").click();
+  await expect(student.getByText("暂无待练错题")).toBeVisible();
+  await button(student, "学习统计").click();
+  await expect(student.getByText("5 / 6", { exact: true })).toBeVisible();
+  await expect(student.getByText("83%")).toBeVisible();
 });

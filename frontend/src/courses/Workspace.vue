@@ -14,6 +14,7 @@ import Books from "../Books.vue";
 import NoteList from "../notes/NoteList.vue";
 import CourseChat from "../review/CourseChat.vue";
 import ExamPanel from "../review/ExamPanel.vue";
+import StudyProgress from "../review/StudyProgress.vue";
 import "../review/review.css";
 
 defineProps<{ course: Course }>();
@@ -25,6 +26,12 @@ const tabs = [
   { name: "学习统计", icon: ChartColumn },
 ] as const;
 const active = ref<string>("共享笔记");
+const exam = ref<InstanceType<typeof ExamPanel>>();
+function retry() {
+  if (!exam.value || exam.value.pending) return;
+  active.value = "模拟考试";
+  exam.value.start(true);
+}
 async function copy(code: string) {
   try {
     await navigator.clipboard.writeText(code);
@@ -67,10 +74,19 @@ async function copy(code: string) {
       <KeepAlive>
         <CourseChat v-if="active === '课程问答'" :course="course.id" />
       </KeepAlive>
-      <ExamPanel v-show="active === '模拟考试'" :course="course.id" />
-      <p v-if="['错题本', '学习统计'].includes(active)" class="empty">
-        {{ active }}正在准备中
-      </p>
+      <ExamPanel
+        ref="exam"
+        v-show="active === '模拟考试'"
+        :course="course.id"
+      />
+      <StudyProgress
+        v-if="['错题本', '学习统计'].includes(active)"
+        :key="active"
+        :course="course.id"
+        :wrong-only="active === '错题本'"
+        :pending="!!exam?.pending"
+        @retry="retry"
+      />
     </div>
   </section>
 </template>
