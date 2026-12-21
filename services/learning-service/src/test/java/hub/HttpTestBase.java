@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.*;
 import java.net.URI;
 import java.net.http.*;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -20,6 +22,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {"worker=false", "MODE=offline", "JWT_SECRET=01234567890123456789012345678901"})
 abstract class HttpTestBase {
+  @TempDir static Path brokerDirectory;
+
   static final PostgreSQLContainer<?> pg =
       new PostgreSQLContainer<>("postgres:16-alpine")
           .withUsername("learning")
@@ -30,7 +34,7 @@ abstract class HttpTestBase {
     pg.start();
     String broker = "test-" + java.util.UUID.randomUUID();
     r.add("broker.name", () -> broker);
-    r.add("broker.directory", () -> "target/" + broker);
+    r.add("broker.directory", () -> brokerDirectory.toString());
     r.add("DB_URL", pg::getJdbcUrl);
     r.add("DB_PASSWORD", pg::getPassword);
   }
