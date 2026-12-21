@@ -73,12 +73,17 @@ class Auth {
 
   record Credentials(
       @Pattern(regexp = "[\\p{L}\\d_-]{2,32}") @NotNull String name,
-      @Size(min = 8, max = 72) @NotBlank String password) {}
+      @Size(min = 8, max = 72) @NotBlank String password) {
+    @AssertTrue(message = "密码超过 72 字节")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isWithinByteLimit() {
+      return password == null
+          || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+  }
 
   @PostMapping("/register")
   Map<String, Object> register(@RequestBody @Valid Credentials c) {
-    if (c.password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-      throw new ResponseStatusException(BAD_REQUEST, "密码超过 72 字节");
     if (db.update(
             "insert into users(name,hash) values (?,?) on conflict do nothing",
             c.name,

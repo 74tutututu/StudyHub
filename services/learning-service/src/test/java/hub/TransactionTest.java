@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.*;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+@org.springframework.test.annotation.DirtiesContext
 @SpringBootTest(properties = {"worker=false", "JWT_SECRET=01234567890123456789012345678901"})
 class TransactionTest {
   static final PostgreSQLContainer<?> pg =
