@@ -14,14 +14,21 @@ class Worker {
   final JdbcTemplate db;
   final WeKnoraClient index;
   final ActiveMQConnectionFactory factory;
+  final long retryMs;
 
-  Worker(JdbcTemplate db, WeKnoraClient index, BrokerService broker) {
+  Worker(
+      JdbcTemplate db,
+      WeKnoraClient index,
+      BrokerService broker,
+      @org.springframework.beans.factory.annotation.Value("${worker.retry-ms:10000}")
+          long retryMs) {
+    this.retryMs = retryMs;
     this.db = db;
     this.index = index;
     factory = new ActiveMQConnectionFactory(broker.getVmConnectorURI() + "?create=false");
   }
 
-  @Scheduled(fixedDelay = 1500)
+  @Scheduled(fixedDelayString = "${worker.poll-ms:1500}")
   void poll() throws JMSException {
     try (var connection = factory.createConnection();
         var session = connection.createSession(false, Session.CLIENT_ACKNOWLEDGE);
@@ -48,8 +55,9 @@ class Worker {
           .warn("Index task {} failed: {}", id, ex.getClass().getSimpleName());
       db.update(
           "update notes set state=case when attempts>=2 then 'FAILED' else 'PENDING'"
-              + " end,attempts=attempts+1,due=now()+interval '10 seconds' where id=? and state in"
-              + " ('QUEUED','PENDING')",
+              + " end,attempts=attempts+1,due=now()+? * interval '1 millisecond' where id=? and"
+              + " state in ('QUEUED','PENDING')",
+          retryMs,
           id);
     }
   }

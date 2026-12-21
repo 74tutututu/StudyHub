@@ -1,0 +1,104 @@
+package hub;
+
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.*;
+import org.apache.activemq.broker.BrokerService;
+import org.apache.activemq.command.ActiveMQQueue;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jms.core.JmsTemplate;
+import org.springframework.test.context.*;
+
+class WorkerTest extends HttpTestBase {
+  static KnowledgeStub stub;
+  @Autowired BrokerService broker;
+  @Autowired JmsTemplate bus;
+  @Autowired org.springframework.transaction.support.TransactionTemplate tx;
+
+  @DynamicPropertySource
+  static void live(DynamicPropertyRegistry r) throws Exception {
+    stub = new KnowledgeStub();
+    stub.configure(r);
+    r.add("worker", () -> "true");
+    r.add("worker.poll-ms", () -> "40");
+    r.add("worker.retry-ms", () -> "120");
+  }
+
+  @AfterAll
+  static void stop() {
+    stub.close();
+  }
+
+  String state(long id) {
+    return db.queryForObject("select state from notes where id=?", String.class, id);
+  }
+
+  void duplicate(long id) throws Exception {
+    var stats = broker.getDestination(new ActiveMQQueue("index.notes")).getDestinationStatistics();
+    long count = stats.getEnqueues().getCount();
+    tx.executeWithoutResult(s -> bus.convertAndSend("index.notes", Long.toString(id)));
+    await().atMost(Duration.ofSeconds(5)).until(() -> stats.getDequeues().getCount() == count + 1);
+  }
+
+  @Test
+  void uploadReturnsWhileParsingAndDuplicateDeliveryIsHarmless() throws Exception {
+    var user = register("owner");
+    var c = course(user);
+    int uploads = stub.uploads.get();
+    stub.entered = new CountDownLatch(1);
+    stub.release = new CountDownLatch(1);
+    stub.errors = 0;
+    long id;
+    try {
+      long start = System.nanoTime();
+      id = upload(user, c, "async.txt", "Java".getBytes(), 200).required("id").asLong();
+      long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+      assertTrue(stub.entered.await(5, TimeUnit.SECONDS));
+      assertEquals("QUEUED", state(id));
+      assertEquals(
+          "doc" + (uploads + 1),
+          db.queryForObject("select remote_id from notes where id=?", String.class, id));
+      System.out.printf("HTTP %d ms, index.notes payload %d, QUEUED while parsing%n", elapsed, id);
+    } finally {
+      stub.release.countDown();
+    }
+    await().atMost(Duration.ofSeconds(5)).until(() -> "READY".equals(state(id)));
+    duplicate(id);
+    stub.hits = "{\"knowledge_id\":\"doc" + (uploads + 1) + "\",\"content\":\"Java\"}";
+    var hits =
+        call(user, "POST", c.path() + "/sources", Map.of("query", "Java"), 200).required("sources");
+    assertEquals(1, hits.size());
+    assertEquals(id, hits.get(0).required("note").asLong());
+    call(user, "DELETE", c.path() + "/notes/" + id, null, 200);
+    duplicate(id);
+    assertEquals(0, db.queryForObject("select count(*) from notes where id=?", Integer.class, id));
+    assertEquals(uploads + 1, stub.uploads.get());
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2,READY", "3,FAILED"})
+  void retriesFromDatabase(int failures, String expected) throws Exception {
+    var user = register("owner");
+    var c = course(user);
+    stub.polls.set(0);
+    stub.errors = failures;
+    int uploads = stub.uploads.get();
+    long id = upload(user, c, "retry.txt", "test".getBytes(), 200).required("id").asLong();
+    await().atMost(Duration.ofSeconds(6)).until(() -> expected.equals(state(id)));
+    assertEquals(
+        failures, db.queryForObject("select attempts from notes where id=?", Integer.class, id));
+    duplicate(id);
+    await()
+        .during(Duration.ofMillis(500))
+        .atMost(Duration.ofSeconds(3))
+        .until(() -> stub.polls.get() == 3);
+    assertEquals(uploads + 1, stub.uploads.get());
+    System.out.printf("note=%d attempts=%d state=%s polls=3%n", id, failures, expected);
+  }
+}
