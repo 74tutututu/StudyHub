@@ -70,3 +70,28 @@ npm run build
 安装依赖后运行 `npm run dev:mock`，用两个浏览器窗口打开 http://localhost:5174 。选林一查看「计算机网络」的示例笔记，选陈雨输入 `net-2026` 加入。也可新建课程，用新邀请码加入。上传非敏感的示例文件，等待两轮刷新后在另一窗口手动刷新并下载。
 
 此模式只供本机预览。Vite 在内存中模拟登录、课程、文件与状态变化，重启即清空，不进行真实身份校验或文档解析。问答仅匹配预置「计算机网络」资料中的 TCP、HTTP 和分层，练习使用五道固定样题。上传的文件不会用于模拟问答或出题。未模拟的请求不会转发给 Java 服务。执行 `npm run test:mock` 可单独验证模拟请求。
+
+## 浏览器回归
+
+以下 Bash 命令在 `frontend/` 执行。Playwright 默认使用 Chromium，若改用已安装的 Chrome，可设置 `PW_CHANNEL=chrome`。在 PowerShell 下用 `$env:STUDYHUB_E2E='offline'` 设置变量，完成后用 `Remove-Item Env:STUDYHUB_E2E` 恢复默认。
+
+```sh
+npx playwright install chromium
+npm run test:mock
+npm test
+npx playwright show-report
+```
+
+默认测试在 5174 端口启动模拟环境，覆盖手机宽度、错误引用、超时、失败文件、空课程、提前返回答案和错题重练。CI 环境应保持端口空闲。本地会复用同端口的现有服务，请确认该端口运行的是本项目。
+
+### 真实服务的离线模式
+
+用仓库根目录的步骤启动专用测试环境，保持 `MODE=offline`，确认 Learning 和 Review 分别可经 18081、18082 访问。测试会写入三个随机账号、一门课程、示例 PDF、问答与考试记录，请勿指向生产库。测试依赖离线填空格式，在线模型请按主流程另行验收。
+
+```sh
+STUDYHUB_E2E=offline npm test
+STUDYHUB_E2E=offline STUDYHUB_CAPTURE=1 npm test
+npx playwright show-report
+```
+
+第二条命令可选，另需 Playwright 的 FFmpeg（可用 `npx playwright install ffmpeg` 安装）。截图与录屏位于 `test-results/demo/`。后续运行会清空该目录，先将所需材料复制到其他位置。录制模式会遮挡邀请码，分享前仍需检查账号、输入和失败日志。普通模式还检查跨标签保留选项。
