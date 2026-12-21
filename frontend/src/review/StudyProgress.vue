@@ -85,8 +85,7 @@ onMounted(load);
             >累计答对
           </div>
           <div>
-            <strong>{{ stats.wrong.length }}</strong
-            >待练错题
+            <strong>{{ stats.wrong.length }}</strong>待练错题
           </div>
         </div>
         <p>待复习知识点：{{ stats.topics.join("、") || "暂无" }}</p>

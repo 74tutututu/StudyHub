@@ -42,7 +42,7 @@ async function ask() {
 }
 function badRef(turn: Turn) {
   return [...turn.answer.matchAll(/\[(\d+)\]/g)].some(
-    ([, ref]) => !turn.sources[Number(ref) - 1],
+    ([, ref]) => !turn.sources?.[Number(ref) - 1],
   );
 }
 </script>
@@ -83,7 +83,7 @@ function badRef(turn: Turn) {
         :source="source"
         :index="n + 1"
       />
-      <span v-if="!turn.sources.length" class="hint"
+      <span v-if="!turn.sources?.length" class="hint"
         >本次回答没有可核对的引用。</span
       >
     </article>
