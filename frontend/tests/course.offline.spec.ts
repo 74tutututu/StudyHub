@@ -2,9 +2,31 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
+const capture = process.env.STUDYHUB_CAPTURE === "1";
+const pause = (page: Page, ms = 1200) =>
+  capture ? page.waitForTimeout(ms) : Promise.resolve();
+async function frame(page: Page, name: string) {
+  if (!capture) return;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await pause(page, 400);
+  await page.screenshot({
+    path: "test-results/demo/" + name + ".png",
+    mask: [page.locator(".invite strong")],
+  });
+  await pause(page, 1800);
+}
+
 async function register(browser: Browser, role: string) {
-  const page = await browser.newPage();
+  const size = { width: 1360, height: 900 };
+  const page = await browser.newPage({
+    viewport: size,
+    recordVideo:
+      capture && role === "Chen"
+        ? { dir: "test-results/recording", size }
+        : undefined,
+  });
   await page.goto("/");
+  if (role === "Lin") await frame(page, "login");
   await page.getByRole("button", { name: "立即注册" }).click();
   const name = role + "_" + randomUUID().slice(0, 7);
   const password = randomUUID();
@@ -12,6 +34,16 @@ async function register(browser: Browser, role: string) {
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "注册并进入" }).click();
   await expect(page.getByText("从一门课开始")).toBeVisible();
+  if (role === "Lin") {
+    await button(page, "退出登录").click();
+    await page.getByLabel("用户名").fill(name);
+    await page.getByLabel("密码").fill("wrong-password");
+    await button(page, "登录").click();
+    await expect(page.getByText("账号或密码不正确")).toBeVisible();
+    await page.getByLabel("密码").fill(password);
+    await button(page, "登录").click();
+    await expect(page.getByText("从一门课开始")).toBeVisible();
+  }
   return page;
 }
 
@@ -23,7 +55,6 @@ test("two students share a PDF and a non-member is refused", async ({
   browser,
 }) => {
   const owner = await register(browser, "Lin");
-  const student = await register(browser, "Chen");
   const outsider = await register(browser, "Guest");
   await button(owner, "创建课程").click();
   await owner.getByLabel("课程名称").fill("计算机网络");
@@ -45,6 +76,9 @@ test("two students share a PDF and a non-member is refused", async ({
   await expect(owner.getByText("可检索", { exact: true })).toBeVisible({
     timeout: 30000,
   });
+  await frame(owner, "upload");
+  await owner.locator("input[type=file]").setInputFiles(file);
+  await expect(owner.getByText("该课程已有同名文件")).toBeVisible();
 
   // Keep the third user's bearer token inside its own browser context.
   for (const url of [
@@ -52,25 +86,45 @@ test("two students share a PDF and a non-member is refused", async ({
     path + "/" + note,
     "/review/" + id + "/chat",
     "/review/" + id + "/stats",
+    "/review/" + id + "/exams",
   ]) {
     const status = await outsider.evaluate(async (url) => {
       const { token } = JSON.parse(sessionStorage.getItem("user")!);
       return (
-        await fetch(url, { headers: { Authorization: "Bearer " + token } })
+        await fetch(url, {
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          ...(url.endsWith("/exams")
+            ? { method: "POST", body: JSON.stringify({ query: "TCP" }) }
+            : {}),
+        })
       ).status;
     }, url);
     expect(status).toBe(403);
   }
+  const student = await register(browser, "Chen");
+  await pause(student);
   await button(student, "加入课程").click();
+  await frame(student, "join");
   await student.getByLabel("邀请码").fill("invalid");
   await button(student, "确认加入").click();
   await expect(student.getByText("邀请码无效")).toBeVisible();
+  if (capture) {
+    await student
+      .getByLabel("邀请码")
+      .evaluate((input) => input.setAttribute("type", "password"));
+    await student.getByText("邀请码无效").waitFor({ state: "hidden" });
+  }
   await student.getByLabel("邀请码").fill(code);
+  await pause(student);
   await button(student, "确认加入").click();
   await expect(
     student.getByText("network-notes.pdf", { exact: true }),
   ).toBeVisible();
   await expect(student.locator(".invite")).toHaveCount(0);
+  await frame(student, "shared");
   const download = student.waitForEvent("download");
   await button(student, "下载 network-notes.pdf").click();
   expect(await readFile(await (await download).path())).toEqual(
@@ -78,18 +132,22 @@ test("two students share a PDF and a non-member is refused", async ({
   );
   await button(student, "课程问答").click();
   await student.getByLabel("问题").fill("TCP");
+  await pause(student);
   await button(student, "提问").click();
   await student.locator(".citation summary").first().click();
   await expect(student.locator("blockquote").first()).toContainText(
     "acknowledgements",
   );
+  await frame(student, "citation");
   await student.getByLabel("问题").fill("xyznoresult");
   await button(student, "提问").click();
   await expect(student.getByText("本次回答没有可核对的引用。")).toBeVisible();
+  await pause(student);
   await button(owner, "课程问答").click();
   await expect(owner.getByText("还没有提问记录")).toBeVisible();
   await button(student, "模拟考试").click();
   await student.getByLabel("复习主题").fill("TCP");
+  await pause(student);
   const generated = student.waitForResponse((r) => r.url().endsWith("/exams"));
   await button(student, "生成试卷").click();
   const paper = await (await generated).json();
@@ -101,34 +159,32 @@ test("two students share a PDF and a non-member is refused", async ({
   const groups = student.locator("fieldset");
   await expect(groups).toHaveCount(5);
   await expect(button(student, "交卷")).toBeDisabled();
+  await frame(student, "quiz");
   // Use only the visible handout to choose answers. The offline service shuffles the options.
   const handout = [
-    "STUDYHUB     /     NETWORKING",
-    "Networking essentials",
     "TCP uses acknowledgements to support reliable delivery.",
     "UDP sends datagrams without a delivery guarantee.",
     "DNS maps domain names to IP addresses.",
     "HTTP defines requests and responses for web resources.",
     "Routers forward packets between networks.",
-    "Course notes for the two-student practice session",
   ]
     .join(" ")
     .replace(/\s+/g, " ");
   const choices: number[] = [];
   for (const [i, q] of paper.questions.entries()) {
-    const line = q.question
-      .split(" · ")[1]
-      .replace(/^\d+\s*/, "")
-      .replace(/\s+/g, " ");
+    const line = q.question.split(" · ")[1].replace(/\s+/g, " ");
     const answer = q.options.findIndex((option: string) =>
       handout.includes(line.replaceAll("____", option)),
     );
     expect(answer).toBeGreaterThanOrEqual(0);
     choices.push(i === 0 ? (answer + 1) % 4 : answer);
     await groups.nth(i).getByRole("radio").nth(choices[i]).check();
+    await pause(student, 700);
   }
-  await button(student, "共享笔记").click();
-  await button(student, "模拟考试").click();
+  if (!capture) {
+    await button(student, "共享笔记").click();
+    await button(student, "模拟考试").click();
+  }
   const graded = student.waitForResponse((r) =>
     r.url().endsWith("/exams/" + paper.id),
   );
@@ -139,18 +195,29 @@ test("two students share a PDF and a non-member is refused", async ({
   await expect(
     student.getByText("答对 " + result.score + " / 5 题"),
   ).toBeVisible();
+  await frame(student, "grade");
   await button(student, "错题本").click();
+  await frame(student, "retry");
   await button(student, "开始重练").click();
   await expect(groups).toHaveCount(1);
   await groups
     .getByRole("radio")
     .nth(result.questions[0].correctAnswer)
     .check();
+  await pause(student);
   await button(student, "交卷").click();
   await expect(student.getByText("答对 1 / 1 题")).toBeVisible();
+  await pause(student);
   await button(student, "错题本").click();
   await expect(student.getByText("暂无待练错题")).toBeVisible();
+  await pause(student);
   await button(student, "学习统计").click();
   await expect(student.getByText("5 / 6", { exact: true })).toBeVisible();
   await expect(student.getByText("83%")).toBeVisible();
+  await frame(student, "stats");
+  if (capture) {
+    const recording = student.video()!;
+    await student.close();
+    await recording.saveAs("test-results/demo/student.webm");
+  }
 });
