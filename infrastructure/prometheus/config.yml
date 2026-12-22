@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: learning
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['learning:8081']
+  - job_name: review
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['review:8082']
