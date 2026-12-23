@@ -11,6 +11,7 @@ import {
 import { ElMessage } from "element-plus";
 import { api, error, user, type Course } from "../api";
 import Books from "../Books.vue";
+import CourseMembers from "./CourseMembers.vue";
 import NoteList from "../notes/NoteList.vue";
 import CourseChat from "../review/CourseChat.vue";
 import ExamPanel from "../review/ExamPanel.vue";
@@ -58,17 +59,19 @@ async function copy(code: string) {
     <div class="banner">
       <small>COURSE SPACE</small>
       <h2>{{ course.title }}</h2>
-      <div v-if="course.code" class="invite">
-        邀请码 <strong>{{ course.code }}</strong>
-        <button
-          aria-label="复制邀请码"
-          class="quiet"
-          @click="copy(course.code)"
-        >
-          <Copy />
-        </button>
+      <div class="course-info">
+        <div v-if="course.code" class="invite">
+          邀请码 <strong>{{ course.code }}</strong>
+          <button
+            aria-label="复制邀请码"
+            class="quiet"
+            @click="copy(course.code)"
+          >
+            <Copy />
+          </button>
+        </div>
+        <CourseMembers :course="course" />
       </div>
-      <span v-else>课程成员</span>
       <Books />
     </div>
     <div class="panel">

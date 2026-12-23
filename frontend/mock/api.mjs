@@ -6,6 +6,11 @@ const users = [
   { id: 2, name: "陈雨", token: "demo-student" },
 ];
 
+function noteState(uploaded) {
+  const elapsed = Date.now() - uploaded;
+  return elapsed < 3000 ? "QUEUED" : elapsed < 6500 ? "PENDING" : "READY";
+}
+
 function seedNote(id, title, text) {
   const file = new File([text], title);
   return { id, title, file, author: 1, name: "林一", uploaded: 0 };
@@ -104,15 +109,39 @@ export function createDemo() {
     const reviewRoute = pathname.match(/^\/review\/(\d+)\/(.+)$/);
     const route =
       reviewRoute ??
-      pathname.match(/^\/api\/courses\/(\d+)\/(?:access|notes(?:\/(\d+))?)$/);
+      pathname.match(
+        /^\/api\/courses\/(\d+)\/(access|members|notes)(?:\/(\d+))?$/,
+      );
     if (!route) return fail(404, "此接口尚未模拟");
     const course = courses.find((c) => c.id === Number(route[1]));
     if (!course?.members.includes(user.id)) return fail(403, "无权访问该课程");
     if (reviewRoute) return review(request, course, user, reviewRoute[2]);
-    if (pathname.endsWith("/access"))
+    const [, , resource, target] = route;
+    if (resource === "access")
       return get ? json({ user: user.id }) : fail(405, "仅支持查询");
-    if (get && route[2]) {
-      const note = course.notes.find((n) => n.id === Number(route[2]));
+    if (resource === "members") {
+      if (get && !target)
+        return json(
+          course.members
+            .map((id) => ({
+              id,
+              name: users.find((u) => u.id === id).name,
+              uploads: course.notes.filter(
+                (n) => n.author === id && noteState(n.uploaded) === "READY",
+              ).length,
+            }))
+            .sort((a, b) => b.uploads - a.uploads || a.id - b.id),
+        );
+      if (request.method !== "DELETE" || !target)
+        return fail(405, "暂不支持该操作");
+      const id = Number(target);
+      if (id === course.owner || (user.id !== course.owner && user.id !== id))
+        return fail(403, "不可移除");
+      course.members = course.members.filter((m) => m !== id);
+      return new Response();
+    }
+    if (get && target) {
+      const note = course.notes.find((n) => n.id === Number(target));
       return note
         ? new Response(note.file, {
             headers: { "Content-Type": "application/octet-stream" },
@@ -122,12 +151,9 @@ export function createDemo() {
     if (get) {
       return json(
         course.notes.map(({ file, uploaded, ...note }) => {
-          const elapsed = Date.now() - uploaded;
-          const state =
-            elapsed < 3000 ? "QUEUED" : elapsed < 6500 ? "PENDING" : "READY";
           return {
             ...note,
-            state,
+            state: noteState(uploaded),
             bytes: file.size,
             likes: 0,
             liked: false,
@@ -136,7 +162,7 @@ export function createDemo() {
         }),
       );
     }
-    if (post && !route[2]) {
+    if (post && !target) {
       const file = (await request.formData()).get("file");
       if (
         !(file instanceof File) ||

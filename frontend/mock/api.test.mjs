@@ -4,10 +4,10 @@ import { createDemo } from "./api.mjs";
 
 function classroom() {
   const respond = createDemo();
-  return (path, token, body) =>
+  return (path, token, body, method = body ? "POST" : "GET") =>
     respond(
       new Request("http://localhost/api/" + path, {
-        method: body ? "POST" : "GET",
+        method,
         headers: token ? { Authorization: "Bearer " + token } : {},
         body: body instanceof FormData ? body : JSON.stringify(body),
       }),
@@ -42,4 +42,30 @@ test("demo files require membership and only the owner sees the code", async () 
   const [joined] = await (await call("courses", token)).json();
   assert.equal(joined.code, null);
   assert.equal(await (await call(file, token)).text(), "UDP");
+});
+
+test("member lists count ready notes and protect the course owner", async () => {
+  const call = classroom();
+  const student = "demo-student";
+  const owner = "demo-owner";
+  await call("courses/join", student, { code: "net-2026" });
+  const list = "courses/2/members";
+  const members = await (await call(list, student)).json();
+  assert.deepEqual(members, [
+    { id: 1, name: "林一", uploads: 3 },
+    { id: 2, name: "陈雨", uploads: 0 },
+  ]);
+  assert.equal(
+    (await call(list + "/1", student, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(list + "/1", owner, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(list + "/2", owner, undefined, "DELETE")).status,
+    200,
+  );
+  assert.equal((await call("courses/2/access", student)).status, 403);
 });
