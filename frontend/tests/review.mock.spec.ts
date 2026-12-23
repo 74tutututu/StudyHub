@@ -90,6 +90,18 @@ test("preview lets a student practice and review missed questions", async ({
   await page.getByRole("button", { name: "交卷" }).click();
   await expect(page.getByText("答对 1 / 5 题")).toBeVisible();
   await page.getByRole("button", { name: "错题本" }).click();
+  const advice = page.getByRole("button", { name: "复习建议" });
+  await expect(advice).toBeVisible({ timeout: 3000 });
+  await page.route(
+    "**/review/*/advice",
+    (route) =>
+      route.fulfill({ status: 504, json: { message: "建议生成超时" } }),
+    { times: 1 },
+  );
+  await advice.click();
+  await expect(page.getByRole("alert")).toContainText("建议生成超时");
+  await advice.click();
+  await expect(page.getByText(/建议重读/)).toBeVisible();
   await page.getByRole("button", { name: "开始重练" }).click();
   await expect(rows).toHaveCount(4);
 });

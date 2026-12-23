@@ -74,6 +74,17 @@ export function demoReview() {
         correct: results.reduce((sum, r) => sum + r.score, 0),
       });
     }
+    if (post && route === "advice") {
+      const question = wrong.values().next().value;
+      return json({
+        advice: question
+          ? "建议重读 " +
+            question.source.title +
+            "，回顾这道题：" +
+            question.question
+          : "暂无错题，尝试新的练习。",
+      });
+    }
     if (post && (route === "exams" || route === "retry")) {
       if (route === "exams" && sources.length !== 3)
         return json(

@@ -198,6 +198,9 @@ test("two students share a PDF and a non-member is refused", async ({
   await frame(student, "grade");
   await button(student, "错题本").click();
   await frame(student, "retry");
+  await expect(button(student, "复习建议")).toBeVisible({ timeout: 3000 });
+  await button(student, "复习建议").click();
+  await expect(student.getByText(/建议重读 network-notes.pdf/)).toBeVisible();
   await button(student, "开始重练").click();
   await expect(groups).toHaveCount(1);
   await groups
