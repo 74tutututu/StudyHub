@@ -29,6 +29,7 @@ services:
     volumes: [broker:/app/state]
     environment:
       MODE: ${MODE:-offline}
+      SPRING_APPLICATION_JSON: '{"management.metrics.distribution.percentiles-histogram.http.server.requests":true}'
       DB_URL: jdbc:postgresql://learning-db:5432/learning
       DB_PASSWORD: ${LEARNING_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?run sh init.sh}
@@ -45,6 +46,7 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       MODE: ${MODE:-offline}
+      SPRING_APPLICATION_JSON: '{"management.metrics.distribution.percentiles-histogram.http.server.requests":true}'
       DB_URL: jdbc:postgresql://review-db:5432/review
       DB_PASSWORD: ${REVIEW_PASSWORD}
       LEARNING_URL: http://learning:8081
@@ -59,15 +61,37 @@ services:
   prometheus:
     profiles: [monitor]
     image: prom/prometheus:v3.5.0
-    volumes: ["./infrastructure/prometheus/config.yml:/etc/prometheus/prometheus.yml:ro"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - type: bind
+        source: ./infrastructure/prometheus/config.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+        bind: {create_host_path: false}
+      - prometheus-data:/prometheus
   grafana:
     profiles: [monitor]
     image: grafana/grafana:12.1.1
+    depends_on: [prometheus]
     ports: ["127.0.0.1:13000:3000"]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
-    volumes: ["./infrastructure/grafana:/etc/grafana/provisioning:ro"]
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ./infrastructure/grafana
+        target: /etc/grafana/provisioning
+        read_only: true
+        bind: {create_host_path: false}
+      - grafana-data:/var/lib/grafana
 volumes:
   learning-db:
   review-db:
   broker:
+  prometheus-data:
+  grafana-data:
