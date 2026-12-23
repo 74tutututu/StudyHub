@@ -152,7 +152,8 @@ class WeKnoraClient {
   }
 
   List<Source> search(long course, String query, boolean exam) {
-    if (query == null || query.length() > 500) throw new ResponseStatusException(BAD_REQUEST);
+    if (query == null || query.isBlank() || query.length() > 500)
+      throw new ResponseStatusException(BAD_REQUEST);
     var docs =
         db.queryForList(
             "select id,title,remote_id,body from notes where course=? and state='READY' order by id"
@@ -176,25 +177,33 @@ class WeKnoraClient {
       result.sort(Comparator.comparingInt((Source s) -> score(query, s.text)).reversed());
     } else {
       String kb = db.queryForObject("select kb from courses where id=?", String.class, course);
-      if (kb == null) return List.of();
+      if (kb == null || kb.isBlank()) return List.of();
+      var ready = new HashMap<String, Map<String, Object>>();
+      for (var doc : docs)
+        if (doc.get("remote_id") instanceof String id && !id.isBlank()) ready.put(id, doc);
+      if (ready.isEmpty()) return List.of();
       var hits =
           api.post()
               .uri("/knowledge-bases/{id}/hybrid-search", kb)
               .body(Map.of("query_text", query, "match_count", 12, "vector_threshold", 0.45))
               .retrieve()
-              .body(JsonNode.class)
-              .path("data");
-      for (var hit : hits)
-        for (var d : docs)
-          if (hit.path("knowledge_id").asText().equals(d.get("remote_id"))) {
-            var text = hit.path("content").asText("");
-            if (!text.isBlank())
-              result.add(
-                  new Source(
-                      (String) d.get("title"),
-                      text.substring(0, Math.min(1200, text.length())),
-                      (long) d.get("id")));
-          }
+              .body(JsonNode.class);
+      if (hits == null || !hits.path("data").isArray() || !hits.path("success").asBoolean(true))
+        throw new ResponseStatusException(BAD_GATEWAY, "检索服务返回异常");
+      // Hybrid search can return more than match_count and repeat the same chunk.
+      var unique = new LinkedHashSet<Source>();
+      for (var hit : hits.path("data")) {
+        var doc = ready.get(hit.path("knowledge_id").textValue());
+        String text = hit.path("content").textValue();
+        if (doc == null || text == null || text.isBlank()) continue;
+        unique.add(
+            new Source(
+                (String) doc.get("title"),
+                text.substring(0, Math.min(1200, text.length())),
+                (long) doc.get("id")));
+        if (unique.size() == (exam ? 12 : 4)) break;
+      }
+      return List.copyOf(unique);
     }
     return result.stream().limit(exam ? 12 : 4).toList();
   }
