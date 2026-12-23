@@ -38,12 +38,21 @@ async function start(isRetry = false) {
       ? await api(base + "/retry", undefined, "POST")
       : await api(base + "/exams", { query: topic.value.trim() });
     if (
-      !paper.questions?.length ||
+      !Number.isSafeInteger(paper?.id) ||
+      paper.id <= 0 ||
+      !Array.isArray(paper.questions) ||
+      !paper.questions.length ||
+      paper.questions.length > 5 ||
       (!isRetry && paper.questions.length !== 5) ||
       paper.questions.some(
         (q) =>
-          !q.question ||
-          q.options?.length !== 4 ||
+          typeof q?.question !== "string" ||
+          !q.question.trim() ||
+          !Array.isArray(q.options) ||
+          q.options.length !== 4 ||
+          q.options.some(
+            (option) => typeof option !== "string" || !option.trim(),
+          ) ||
           "correctAnswer" in q ||
           "explanation" in q,
       )

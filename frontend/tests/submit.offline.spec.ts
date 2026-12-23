@@ -1,5 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { button, classroom } from "./classroom";
+
+async function fillPaper(page: Page) {
+  await button(page, "模拟考试").click();
+  await page.getByLabel("复习主题").fill("TCP");
+  const created = page.waitForResponse((r) => r.url().endsWith("/exams"));
+  await button(page, "生成试卷").click();
+  const rows = page.locator("fieldset");
+  await expect(rows).toHaveCount(5);
+  for (const row of await rows.all())
+    await row.getByRole("radio").first().check();
+  return (await created).json();
+}
 
 test("a lost submit response recovers this paper from real grade history", async ({
   request,
@@ -7,13 +19,7 @@ test("a lost submit response recovers this paper from real grade history", async
 }) => {
   const { member, id } = await classroom(request);
   await member.login(page);
-  await button(page, "模拟考试").click();
-  await page.getByLabel("复习主题").fill("TCP");
-  await button(page, "生成试卷").click();
-  const rows = page.locator("fieldset");
-  await expect(rows).toHaveCount(5);
-  for (const row of await rows.all())
-    await row.getByRole("radio").first().check();
+  await fillPaper(page);
   await page.route(
     "**/review/*/exams/*",
     async (route) => {
@@ -35,19 +41,49 @@ test("a lost submit response recovers this paper from real grade history", async
   ).toBeVisible();
 });
 
+test("a duplicate submission loads only the matching record, even with a newer grade", async ({
+  request,
+  page,
+}) => {
+  const { member, id } = await classroom(request);
+  await member.login(page);
+  const paper = await fillPaper(page);
+  const base = "/review/" + id + "/exams";
+  const headers = member.headers;
+  const answers = [0, 0, 0, 0, 0];
+  const graded = await (
+    await request.post(base + "/" + paper.id, { headers, data: answers })
+  ).json();
+  const next = await (
+    await request.post(base, { headers, data: { query: "TCP" } })
+  ).json();
+  const other = [1, 1, 1, 1, 1];
+  expect(
+    (await request.post(base + "/" + next.id, { headers, data: other })).ok(),
+  ).toBeTruthy();
+  const conflict = page.waitForResponse((r) =>
+    r.url().endsWith(base + "/" + paper.id),
+  );
+  await button(page, "交卷").click();
+  expect((await conflict).status()).toBe(409);
+  await expect(
+    page.getByText("答对 " + graded.score + " / 5 题"),
+  ).toBeVisible();
+  await expect(page.locator(".graded").first()).toContainText(
+    graded.questions[0].question,
+  );
+  await expect(page.locator(".graded").first()).toContainText(
+    "你的选择：" + graded.questions[0].options[0],
+  );
+});
+
 test("statistics opened during a submission refresh after grading", async ({
   request,
   page,
 }) => {
   const { member } = await classroom(request);
   await member.login(page);
-  await button(page, "模拟考试").click();
-  await page.getByLabel("复习主题").fill("TCP");
-  await button(page, "生成试卷").click();
-  const rows = page.locator("fieldset");
-  await expect(rows).toHaveCount(5);
-  for (const row of await rows.all())
-    await row.getByRole("radio").first().check();
+  await fillPaper(page);
   let release!: () => void;
   const ready = new Promise<void>((resolve) => {
     release = resolve;
