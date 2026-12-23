@@ -1,4 +1,6 @@
-# Learning Service · B01–B08 验证汇总
+# Learning Service · B01–B09 验证汇总
+
+**B09 交付**　[八项实测与故障演示](B09-results.md) · [报告与架构图](../B-report.md) · [4.5 分钟答辩](../B-defence.md) · [五阶段证据与提交档案](../ai4se/11-B09.md)
 
 [汇总 PR #11](https://github.com/74tutututu/StudyHub/pull/11) · [亲手验收与原理](../B-manual-acceptance.md) · [A/C 调用样例](../B-api-quickstart.md)
 
