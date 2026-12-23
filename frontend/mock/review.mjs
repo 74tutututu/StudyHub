@@ -75,9 +75,12 @@ export function demoReview() {
       });
     }
     if (post && (route === "exams" || route === "retry")) {
-      if (!sources.length)
+      if (route === "exams" && sources.length !== 3)
         return json(
-          { message: "模拟练习仅提供计算机网络示例，请切换课程。" },
+          {
+            message:
+              "模拟出题需要完整的计算机网络示例，请切换课程或重启模拟服务。",
+          },
           { status: 422 },
         );
       const questions =

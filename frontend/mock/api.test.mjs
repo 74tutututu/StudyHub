@@ -69,3 +69,37 @@ test("member lists count ready notes and protect the course owner", async () => 
   );
   assert.equal((await call("courses/2/access", student)).status, 403);
 });
+
+test("likes and stars belong to one member and deleted samples cannot be used for a new quiz", async () => {
+  const call = classroom();
+  const student = "demo-student";
+  const owner = "demo-owner";
+  const path = "courses/2/notes";
+  await call("courses/join", student, { code: "net-2026" });
+  for (const kind of ["like", "like", "star"])
+    assert.equal(
+      (await call(path + "/3/" + kind + "?on=true", student, undefined, "POST"))
+        .status,
+      200,
+    );
+  const [mine] = await (await call(path, student)).json();
+  const [theirs] = await (await call(path, owner)).json();
+  assert.equal(mine.likes, 1);
+  assert.equal(mine.liked, true);
+  assert.equal(mine.starred, true);
+  assert.equal(theirs.starred, false);
+  assert.equal(theirs.liked, false);
+  assert.equal(
+    (await call(path + "/3", student, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(path + "/3", owner, undefined, "DELETE")).status,
+    200,
+  );
+  assert.equal((await call(path + "/3", owner)).status, 404);
+  assert.equal(
+    (await call("../review/2/exams", student, { query: "HTTP" })).status,
+    422,
+  );
+});

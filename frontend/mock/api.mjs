@@ -110,13 +110,14 @@ export function createDemo() {
     const route =
       reviewRoute ??
       pathname.match(
-        /^\/api\/courses\/(\d+)\/(access|members|notes)(?:\/(\d+))?$/,
+        /^\/api\/courses\/(\d+)\/(access|members|notes)(?:\/(\d+)(?:\/(like|star))?)?$/,
       );
     if (!route) return fail(404, "此接口尚未模拟");
     const course = courses.find((c) => c.id === Number(route[1]));
     if (!course?.members.includes(user.id)) return fail(403, "无权访问该课程");
     if (reviewRoute) return review(request, course, user, reviewRoute[2]);
-    const [, , resource, target] = route;
+    const [, , resource, target, kind] = route;
+    if (kind && resource !== "notes") return fail(404, "无效的笔记操作");
     if (resource === "access")
       return get ? json({ user: user.id }) : fail(405, "仅支持查询");
     if (resource === "members") {
@@ -140,24 +141,39 @@ export function createDemo() {
       course.members = course.members.filter((m) => m !== id);
       return new Response();
     }
-    if (get && target) {
+    if (target) {
       const note = course.notes.find((n) => n.id === Number(target));
-      return note
-        ? new Response(note.file, {
-            headers: { "Content-Type": "application/octet-stream" },
-          })
-        : fail(404, "找不到文件");
+      if (!note) return fail(404, "找不到文件");
+      if (post && kind) {
+        const on = searchParams.get("on");
+        if (on !== "true" && on !== "false") return fail(400, "请选择操作");
+        const ids = (note[kind] ??= new Set());
+        if (on === "true") ids.add(user.id);
+        else ids.delete(user.id);
+        return new Response();
+      }
+      if (kind) return fail(405, "请使用 POST");
+      if (request.method === "DELETE") {
+        if (user.id !== note.author && user.id !== course.owner)
+          return fail(403, "无权删除");
+        course.notes = course.notes.filter((n) => n !== note);
+        return new Response();
+      }
+      if (!get) return fail(405, "暂不支持该操作");
+      return new Response(note.file, {
+        headers: { "Content-Type": "application/octet-stream" },
+      });
     }
     if (get) {
       return json(
-        course.notes.map(({ file, uploaded, ...note }) => {
+        course.notes.map(({ file, uploaded, like, star, ...note }) => {
           return {
             ...note,
             state: noteState(uploaded),
             bytes: file.size,
-            likes: 0,
-            liked: false,
-            starred: false,
+            likes: like?.size ?? 0,
+            liked: like?.has(user.id) ?? false,
+            starred: star?.has(user.id) ?? false,
           };
         }),
       );

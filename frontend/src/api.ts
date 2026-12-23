@@ -96,6 +96,8 @@ export async function api(
       throw Error("用户名已存在");
     if (path.endsWith("/notes") && r.status === 409)
       throw Error("该课程已有同名文件");
+    if (method === "DELETE" && r.status === 409)
+      throw Error("笔记暂时无法删除，请稍后重试");
     throw new ApiError(
       r.status,
       message ||
