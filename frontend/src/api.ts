@@ -55,6 +55,14 @@ export function logout() {
   sessionStorage.removeItem(sessionKey);
   location.reload();
 }
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 export async function api(
   path: string,
   body?: unknown,
@@ -88,7 +96,8 @@ export async function api(
       throw Error("用户名已存在");
     if (path.endsWith("/notes") && r.status === 409)
       throw Error("该课程已有同名文件");
-    throw Error(
+    throw new ApiError(
+      r.status,
       message ||
         (
           {

@@ -38,6 +38,7 @@ async function selectTab(name: string) {
   }
 }
 const exam = ref<InstanceType<typeof ExamPanel>>();
+const revision = ref(0);
 function retry() {
   if (!exam.value || exam.value.pending) return;
   active.value = "模拟考试";
@@ -89,10 +90,11 @@ async function copy(code: string) {
         ref="exam"
         v-show="active === '模拟考试'"
         :course="course.id"
+        @graded="revision++"
       />
       <StudyProgress
         v-if="['错题本', '学习统计'].includes(active)"
-        :key="active"
+        :key="active + revision"
         :course="course.id"
         :wrong-only="active === '错题本'"
         :pending="!!exam?.pending"
