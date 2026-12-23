@@ -1,10 +1,16 @@
-# Learning Service · B01–B07 验证汇总
+# Learning Service · B01–B08 验证汇总
 
 [汇总 PR #11](https://github.com/74tutututu/StudyHub/pull/11) · [亲手验收与原理](../B-manual-acceptance.md) · [A/C 调用样例](../B-api-quickstart.md)
 
 [B08 构建交接](../B-ci.md) · [连续验证记录](../ai4se/10-B08.md)
 
-## 构建与证据
+## B08 · PR 测试报告
+
+- [实现 d4a221b](https://github.com/74tutututu/StudyHub/commit/d4a221b0a8408f7c37c0466f5a88edcada37c0c5) · [运行 51313203693](https://github.com/74tutututu/StudyHub/actions/runs/51313203693) · [Learning Job](https://github.com/74tutututu/StudyHub/actions/runs/51313203693/job/158517427277) · [learning-service-reports](https://github.com/74tutututu/StudyHub/actions/runs/51313203693/artifacts/17653059118)
+- 三个 Job 均通过。已下载归档，确认 verify.log、7 份 Surefire XML 和 JaCoCo HTML 可读。逐类计数与两轮本地结果一致，每轮 16 项通过，失败、错误、跳过均为 0。报告预计 2027-01-06 到期。
+- 这条记录固定到实现提交。后续文档提交的运行和报告链接见 [PR #11](https://github.com/74tutututu/StudyHub/pull/11)。
+
+## B01–B07 构建与证据
 
 基线 fd2a3aa 只有 1 项综合测试。逐笔从仓库根运行 `mvn -B -f services/learning-service verify`，本机 Maven 3.9.9、JDK 21、Docker、PostgreSQL 16 和内嵌 ActiveMQ。下表为每次提交时的全模块累计用例数，不可相加。按提交 SHA 查 PR checks，读取 Java 17 Learning Job 的 Maven 汇总。各次本地与 CI 计数一致，失败、错误、跳过均为 0。Frontend 和 Review Job 同样通过。
 
