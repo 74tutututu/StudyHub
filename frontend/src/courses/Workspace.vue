@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import {
   Copy,
   Files,
@@ -39,6 +39,8 @@ async function selectTab(name: string) {
   }
 }
 const exam = ref<InstanceType<typeof ExamPanel>>();
+const pending = computed(() => !!exam.value?.pending);
+defineExpose({ pending });
 const revision = ref(0);
 function retry() {
   if (!exam.value || exam.value.pending) return;
@@ -100,7 +102,7 @@ async function copy(code: string) {
         :key="active + revision"
         :course="course.id"
         :wrong-only="active === '错题本'"
-        :pending="!!exam?.pending"
+        :pending="pending"
         @retry="retry"
       />
     </div>

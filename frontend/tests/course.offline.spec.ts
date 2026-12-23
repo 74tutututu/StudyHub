@@ -115,9 +115,9 @@ test("two students share a PDF and a non-member is refused", async ({
     await student
       .getByLabel("邀请码")
       .evaluate((input) => input.setAttribute("type", "password"));
-    await student.getByText("邀请码无效").waitFor({ state: "hidden" });
   }
   await student.getByLabel("邀请码").fill(code);
+  await expect(student.getByText("邀请码无效")).toHaveCount(0);
   await pause(student);
   await button(student, "确认加入").click();
   await expect(

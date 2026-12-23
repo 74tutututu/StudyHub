@@ -48,9 +48,26 @@ export type Stats = {
   correct: number;
   mode: string;
 };
-export const user = ref<{ name: string; id: number; token: string } | null>(
-  JSON.parse(sessionStorage.getItem(sessionKey) || "null"),
-);
+type Session = { name: string; id: number; token: string };
+function readSession(): Session | null {
+  const raw = sessionStorage.getItem(sessionKey);
+  if (raw === null) return null;
+  try {
+    const value = JSON.parse(raw);
+    if (
+      Number.isSafeInteger(value?.id) &&
+      typeof value.name === "string" &&
+      typeof value.token === "string" &&
+      value.token.trim()
+    )
+      return value;
+  } catch {
+    // A truncated record must not prevent the login form from mounting.
+  }
+  sessionStorage.removeItem(sessionKey);
+  return null;
+}
+export const user = ref(readSession());
 export function logout() {
   sessionStorage.removeItem(sessionKey);
   location.reload();
