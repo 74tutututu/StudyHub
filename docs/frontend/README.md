@@ -2,7 +2,21 @@
 
 [运行说明](../../frontend/README.md) · [前端报告与用户手册](StudyHub-Frontend.pdf) · [可编辑正文](report.md) · [演示录屏](evidence/student.mp4) · [英文 PPT](StudyHub.pptx) · [幻灯片 PDF](StudyHub-Slides.pdf) · [英文讲稿与彩排](defence.md) · [AI4SE 记录](../ai4se/03-frontend.md)
 
-## 实测环境与版本
+## 12 月 23 日复核与增量联调
+
+本次在隔离的 PostgreSQL 测试库上启动了 B 的 [Learning 87dd6c8](https://github.com/74tutututu/StudyHub/commit/87dd6c8) 和与 [主线 08e935b](https://github.com/74tutututu/StudyHub/commit/08e935b) 相同的 Review 服务。两个 Java 服务均运行在 `offline` 模式。前端代码版本为 [2b9e708](https://github.com/74tutututu/StudyHub/commit/2b9e708)。
+
+| 场景 | 复核结果 |
+| --- | --- |
+| [成员](../../frontend/tests/members.offline.spec.ts)与[权限](../../frontend/tests/access.offline.spec.ts) | 显示可检索笔记数，创建者可确认移除成员，普通成员可退出。成员切换课程功能时检查权限，失去权限后移除该课及其缓存。页面闲置时不会收到实时移除通知 |
+| [笔记](../../frontend/tests/notes.offline.spec.ts) | 验证点赞和收藏的保存与取消、其他用户看到的状态、作者确认删除及 360 像素宽度下的操作区 |
+| [交卷](../../frontend/tests/submit.offline.spec.ts) | 交卷响应丢失后从个人历史按 ID 恢复。重复提交返回 409 时仍能区分两份试卷。交卷期间已打开的统计会更新 |
+| [错题建议](../../frontend/tests/course.offline.spec.ts) | 学生在错题本获取引用本次 PDF 的离线建议，随后答对重练题。模拟服务另测建议请求超时和重试 |
+| [登录和切课](../../frontend/tests/preview.mock.spec.ts)与[试卷](../../frontend/tests/review.mock.spec.ts) | 损坏的会话可回到登录页。无效邀请码在弹窗内提示。取消切课后保留选项。无 ID、选项格式异常或提前给出答案的试卷不会展示 |
+
+`npm run lint`、`npm run build` 通过。模拟接口单测 3/3，Chrome 模拟用例 9/9，Chrome 真实离线服务用例 9/9。复现命令见[浏览器回归](../../frontend/README.md#浏览器回归)。在线模型和目标部署环境见下方待确认项。已有截图、录屏和答辩文件对应 12 月 21 日的主流程。
+
+## 12 月 21 日实测环境与版本
 
 2026-12-21 的本地验证基于团队主线 `d4d5a51`，前端与回归测试版本为 [b4a1d96](https://github.com/74tutututu/StudyHub/commit/b4a1d96)。服务代码沿用主线。截图及视频取自同一业务流程的录制运行，见 [9971c9b](https://github.com/74tutututu/StudyHub/commit/9971c9b)。此版本可供复现，团队最终冻结版本由 D 确认。
 

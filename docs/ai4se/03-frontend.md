@@ -23,3 +23,16 @@ Run the commands from the repository root. The linked changes show the patch and
 | Delivery | [9971c9b](https://github.com/74tutututu/StudyHub/commit/9971c9b) · `git show --stat 9971c9b` | [Recording](../frontend/evidence/student.mp4) and [speaker notes](../frontend/defence.md) |
 
 Member A should confirm the demonstrated behaviour together with B. Keep real credentials, student IDs and private configuration outside the public repository.
+
+## 23 December · Integration review
+
+The follow-up request was to compare A's pending work with the other remote branches and review the frontend. Codex checked the controllers against the UI and ran Chrome against an isolated PostgreSQL instance, Learning at `87dd6c8` and the Review code shared with `main` at `08e935b`. Both services ran in offline mode.
+
+| Reproduction | Decision and evidence |
+| --- | --- |
+| Remove a student after the student has viewed a cited answer. A request fails, but the cached answer remains. | Remove the course and unmount its cached views on access loss. Check membership before showing cached tabs. A forbidden deletion requires a separate membership check. See [access tests](../../frontend/tests/access.offline.spec.ts). |
+| Let the server finish grading, then drop its response. Open statistics during a different submission. | Look up the submitted paper by ID before offering a retry. Refresh an open statistics view after grading. See [submission tests](../../frontend/tests/submit.offline.spec.ts). |
+| Switch courses with an unfinished paper or load a damaged browser session. | Confirm before leaving the paper and discard unreadable sessions. See [browser tests](../../frontend/tests/preview.mock.spec.ts). |
+| Check member counts, reactions and deletion against B's implementation. | Use server counts, keep stars private to the account and confirm removals. See [members](../../frontend/tests/members.offline.spec.ts) and [notes](../../frontend/tests/notes.offline.spec.ts). |
+
+Manual follow-up for the team includes checking citations and advice from a configured live model and running the same course flow through the deployed proxy. The existing video and slide screenshots document the original offline run.
