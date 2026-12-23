@@ -4,6 +4,8 @@
 
 Browser → Grafana (127.0.0.1:13000) → Prometheus (prometheus:9090) → Spring Boot Actuator on learning:8081 and review:8082. Prometheus pulls /actuator/prometheus over the Compose network every 10 seconds with a 5 second timeout. The optional monitor profile keeps the default five services independent. Grafana reads the provisioned data source and dashboard from the repository. Prometheus has no published host port.
 
+StudyHub deploys one Learning instance and one Review instance under the team's four-person delivery plan. Multiple users can access the same instances concurrently. Replicating a service is a separate deployment choice. Strict acceptance with `check-monitor.py --probe --require-p95` targets this single-instance architecture. The checker raises `Multiple samples per job` when a query returns more than one sample for a job. Multi-replica monitoring is a future extension that will require reviewing per-target checks and aggregation against the intended deployment.
+
 | Setting | Purpose |
 | --- | --- |
 | GRAFANA_PASSWORD | Initializes GF_SECURITY_ADMIN_PASSWORD on first use. The checker reads the local environment first, then the generated .env. Never commit either credential. |
@@ -21,9 +23,9 @@ bash scripts/start-monitor.sh
 docker compose --profile monitor ps -a
 ```
 
-The script checks both Compose configurations. It starts only Prometheus and Grafana without rebuilding or recreating containers. It compares core container IDs, start times, restart counts and mounts on exit, including when a check fails.
+The script checks both Compose configurations. Before starting Prometheus and Grafana, it runs `/bin/promtool check config` in an automatically removed container using the Prometheus image resolved from Compose. The container mounts `infrastructure/prometheus/config.yml` read-only at the same path as the Prometheus service. It runs with networking disabled and has no access to the named Prometheus data volume. A failed check exits before `docker compose up`. When the check passes, the script starts only the two monitors without rebuilding or recreating containers. It compares core container IDs, start times, restart counts and mounts on exit, including when a check fails.
 
-The startup script runs promtool and requires all ten panels, including P95. It verifies the provisioned data source, dashboard, panel units and PromQL through Grafana. The check evaluates all panels at the same timestamp and requires at least two distinct HTTP bucket bounds per service. It initially sends four read-only GET requests per service to `/v3/api-docs`, waits for a scrape after the first request and verifies an increase of at least four successful requests per service. These requests measure diagnostic traffic. Run the real course and review flows separately to demonstrate business traffic.
+The startup script requires all ten panels, including P95. It verifies the provisioned data source, dashboard, panel units and PromQL through Grafana. The check evaluates all panels at the same timestamp and requires at least two distinct HTTP bucket bounds per service. It initially sends four read-only GET requests per service to `/v3/api-docs`, waits for a scrape after the first request and verifies an increase of at least four successful requests per service. These requests measure diagnostic traffic. Run the real course and review flows separately to demonstrate business traffic.
 
 Grafana mounts the entire provisioning directory read-only. Keep the empty `plugins/` and `alerting/` directories so Grafana can scan them at startup. This configuration does not install plugins or alert rules.
 
@@ -36,7 +38,7 @@ curl -fsS http://127.0.0.1:8096/health/review
 
 ## HTTP histograms and P95
 
-The Compose change enables a Spring HTTP histogram for both Java processes through SPRING_APPLICATION_JSON. Previously started containers keep their old environment. New backend containers load the settings automatically. If a running backend predates this change, the strict check may fail. The monitoring script leaves both backends untouched. For diagnostics alone, use `python3 scripts/check-monitor.py --probe`. A pending P95 does not pass full acceptance. To update the existing stack, schedule a brief interruption, finish uploads and make sure the local images, database changes and running version are compatible. From the repository root, with the usual local image settings and no deployment in progress, run the following only when a restart is acceptable.
+Compose enables a Spring HTTP histogram for both Java processes through `SPRING_APPLICATION_JSON`. Check whether each running container has `management.metrics.distribution.percentiles-histogram.http.server.requests` enabled without printing its full environment. Confirm that each backend exposes bucket series after traffic and that Grafana panel 6 returns data. When both containers have loaded the setting and the checks pass, keep the running containers. A container created before the setting was added retains its original environment even after a restart. If either container still has the old environment, schedule a maintenance window for recreation, finish uploads and verify image and database compatibility. From the repository root, with the usual local image settings and no deployment in progress, run the following only during that window.
 
 ```bash
 docker compose up -d --no-deps --no-build --pull never --force-recreate learning review
@@ -108,6 +110,8 @@ A restart can leave a counter decrease inside the two-minute P95 window. A 60-se
 After 120 seconds of panel polling, if buckets exist, no reset remains and P95 is still missing, `--probe --require-p95` sends at most one extra OpenAPI GET per backend. Without `--probe` the checker never generates traffic. A target that goes down during polling fails immediately. A sample timeout identifies a reset, missing buckets or incomplete panels. Check both direct health endpoints and the scrape targets before retrying.
 
 Run `python3 -B scripts/test_check_monitor.py -v` for offline deadline and reporting tests. These use a simulated clock and mocked queries. No service restart is required.
+
+Run `bash scripts/test_start_monitor.sh` in WSL with Docker and the existing local Compose settings. The regression test runs real promtool against valid and invalid temporary fixtures. It simulates Compose startup and verifies that a rejected configuration never reaches `up`.
 
 ## Stop and troubleshoot
 

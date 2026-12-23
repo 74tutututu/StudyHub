@@ -27,7 +27,11 @@ dc config -q
 python3 scripts/check-monitor.py --preflight
 before=$(snapshot)
 trap check_core EXIT
+prometheus_image=$(dc config --images prometheus)
+prometheus_config=/etc/prometheus/prometheus.yml
+docker run --rm --network none --entrypoint /bin/promtool \
+  --mount "type=bind,source=$PWD/infrastructure/prometheus/config.yml,target=$prometheus_config,readonly" \
+  "$prometheus_image" check config "$prometheus_config" </dev/null
 dc up -d --no-build --no-deps --no-recreate prometheus grafana
-dc exec -T prometheus /bin/promtool check config /etc/prometheus/prometheus.yml </dev/null
 python3 scripts/check-monitor.py --probe --require-p95
 echo "Dashboard: http://127.0.0.1:13000/d/studyhub-overview"
