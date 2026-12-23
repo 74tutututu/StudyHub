@@ -2,6 +2,8 @@
 
 [汇总 PR #11](https://github.com/74tutututu/StudyHub/pull/11) · [亲手验收与原理](../B-manual-acceptance.md) · [A/C 调用样例](../B-api-quickstart.md)
 
+[B08 构建交接](../B-ci.md) · [连续验证记录](../ai4se/10-B08.md)
+
 ## 构建与证据
 
 基线 fd2a3aa 只有 1 项综合测试。逐笔从仓库根运行 `mvn -B -f services/learning-service verify`，本机 Maven 3.9.9、JDK 21、Docker、PostgreSQL 16 和内嵌 ActiveMQ。下表为每次提交时的全模块累计用例数，不可相加。按提交 SHA 查 PR checks，读取 Java 17 Learning Job 的 Maven 汇总。各次本地与 CI 计数一致，失败、错误、跳过均为 0。Frontend 和 Review Job 同样通过。

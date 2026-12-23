@@ -22,7 +22,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {"worker=false", "MODE=offline", "JWT_SECRET=01234567890123456789012345678901"})
 abstract class HttpTestBase {
-  @TempDir static Path brokerDirectory;
+  @TempDir static Path testDirectory;
 
   static final PostgreSQLContainer<?> pg =
       new PostgreSQLContainer<>("postgres:16-alpine")
@@ -34,7 +34,8 @@ abstract class HttpTestBase {
     pg.start();
     String broker = "test-" + java.util.UUID.randomUUID();
     r.add("broker.name", () -> broker);
-    r.add("broker.directory", () -> brokerDirectory.toString());
+    r.add("broker.directory", () -> testDirectory.toString());
+    r.add("atomikos.properties.log-base-dir", () -> testDirectory.toString());
     r.add("DB_URL", pg::getJdbcUrl);
     r.add("DB_PASSWORD", pg::getPassword);
   }
