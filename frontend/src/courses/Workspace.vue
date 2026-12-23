@@ -9,7 +9,7 @@ import {
   ChartColumn,
 } from "lucide-vue-next";
 import { ElMessage } from "element-plus";
-import { type Course } from "../api";
+import { api, error, user, type Course } from "../api";
 import Books from "../Books.vue";
 import NoteList from "../notes/NoteList.vue";
 import CourseChat from "../review/CourseChat.vue";
@@ -17,7 +17,7 @@ import ExamPanel from "../review/ExamPanel.vue";
 import StudyProgress from "../review/StudyProgress.vue";
 import "../review/review.css";
 
-defineProps<{ course: Course }>();
+const props = defineProps<{ course: Course }>();
 const tabs = [
   { name: "共享笔记", icon: Files },
   { name: "课程问答", icon: MessagesSquare },
@@ -26,6 +26,17 @@ const tabs = [
   { name: "学习统计", icon: ChartColumn },
 ] as const;
 const active = ref<string>("共享笔记");
+let navigation = 0;
+async function selectTab(name: string) {
+  const current = ++navigation;
+  try {
+    if (props.course.owner !== user.value?.id)
+      await api("/api/courses/" + props.course.id + "/access");
+    if (current === navigation) active.value = name;
+  } catch (e) {
+    if (current === navigation) error(e);
+  }
+}
 const exam = ref<InstanceType<typeof ExamPanel>>();
 function retry() {
   if (!exam.value || exam.value.pending) return;
@@ -65,7 +76,7 @@ async function copy(code: string) {
           v-for="tab in tabs"
           :key="tab.name"
           :aria-current="active === tab.name ? 'page' : undefined"
-          @click="active = tab.name"
+          @click="selectTab(tab.name)"
         >
           <component :is="tab.icon" />{{ tab.name }}
         </button>

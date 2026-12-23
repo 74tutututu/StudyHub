@@ -8,6 +8,10 @@ export type Course = {
   owner: number;
   code?: string | null;
 };
+export const courses = ref<Course[]>([]);
+export function forgetCourse(id: number) {
+  courses.value = courses.value.filter((course) => course.id !== id);
+}
 export type Note = {
   id: number;
   title: string;
@@ -68,6 +72,15 @@ export async function api(
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
+    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)\//)?.[1];
+    if (r.status === 403 && course) {
+      // A rejected deletion can also mean the caller is still a member but not the author.
+      if (method === "DELETE") await api("/api/courses/" + course + "/access");
+      else if (courses.value.some((c) => c.id === Number(course))) {
+        forgetCourse(Number(course));
+        ElMessage.warning("你已不在该课程中");
+      }
+    }
     const message = (await r.json().catch(() => ({}))).message;
     if (path === "/api/courses/join" && r.status === 404)
       throw Error("邀请码无效");

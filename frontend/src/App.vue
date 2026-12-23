@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import {
   BookOpen,
   LogOut,
@@ -9,12 +9,23 @@ import {
   BookMarked,
   X,
 } from "lucide-vue-next";
-import { api, user, logout, error, mockMode, type Course } from "./api";
+import {
+  api,
+  user,
+  courses,
+  logout,
+  error,
+  mockMode,
+  type Course,
+} from "./api";
 import Login from "./courses/Login.vue";
 import Workspace from "./courses/Workspace.vue";
 
-const courses = ref<Course[]>([]);
-const selected = ref<Course>();
+const selectedId = ref<number>();
+const selected = computed(
+  () =>
+    courses.value.find((c) => c.id === selectedId.value) ?? courses.value[0],
+);
 const entry = ref<HTMLDialogElement>();
 const joining = ref(false);
 const value = ref("");
@@ -33,7 +44,7 @@ async function refresh(id?: number) {
       if (batch.length < 50) break;
     }
     courses.value = rows;
-    selected.value = rows.find((c) => c.id === id) ?? rows[0];
+    selectedId.value = id;
   } catch (e) {
     failed.value = true;
     error(e);
@@ -96,7 +107,7 @@ async function save() {
             v-for="course in courses"
             :key="course.id"
             :aria-current="selected?.id === course.id ? 'page' : undefined"
-            @click="selected = course"
+            @click="selectedId = course.id"
           >
             <BookMarked />{{ course.title }}
           </button>

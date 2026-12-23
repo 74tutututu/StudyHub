@@ -104,11 +104,13 @@ export function createDemo() {
     const reviewRoute = pathname.match(/^\/review\/(\d+)\/(.+)$/);
     const route =
       reviewRoute ??
-      pathname.match(/^\/api\/courses\/(\d+)\/notes(?:\/(\d+))?$/);
+      pathname.match(/^\/api\/courses\/(\d+)\/(?:access|notes(?:\/(\d+))?)$/);
     if (!route) return fail(404, "此接口尚未模拟");
     const course = courses.find((c) => c.id === Number(route[1]));
     if (!course?.members.includes(user.id)) return fail(403, "无权访问该课程");
     if (reviewRoute) return review(request, course, user, reviewRoute[2]);
+    if (pathname.endsWith("/access"))
+      return get ? json({ user: user.id }) : fail(405, "仅支持查询");
     if (get && route[2]) {
       const note = course.notes.find((n) => n.id === Number(route[2]));
       return note
