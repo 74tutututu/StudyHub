@@ -7,6 +7,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.util.*;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,6 +34,24 @@ class Practice {
   @ResponseStatus(BAD_GATEWAY)
   Map<?, ?> unavailable() {
     return Map.of("message", "资料或模型服务暂不可用，请稍后再试");
+  }
+
+  @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+  @ResponseStatus(BAD_REQUEST)
+  Map<?, ?> invalidRequest() {
+    return Map.of("message", "请检查请求格式，主题应为 1 至 500 个字符");
+  }
+
+  @ExceptionHandler(MissingRequestHeaderException.class)
+  @ResponseStatus(UNAUTHORIZED)
+  Map<?, ?> missingToken() {
+    return Map.of("message", "请先登录");
+  }
+
+  @ExceptionHandler(OptimisticLockingFailureException.class)
+  @ResponseStatus(CONFLICT)
+  Map<?, ?> alreadySubmitted() {
+    return Map.of("message", "试卷已提交，请查看成绩");
   }
 
   @ExceptionHandler(ResponseStatusException.class)
@@ -99,16 +121,18 @@ class Practice {
       @PathVariable long course,
       @RequestHeader("Authorization") String token,
       @PathVariable long id,
-      @RequestBody List<Integer> answers)
+      @RequestBody JsonNode answers)
       throws Exception {
     var exam =
         exams
             .findByIdAndCourseAndStudent(id, course, user(course, token))
-            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "找不到这份试卷"));
     if (exam.submitted != null) throw new ResponseStatusException(CONFLICT, "已提交");
-    if (answers.size() != json.readTree(exam.questions).size()
-        || answers.stream().anyMatch(a -> a == null || a < 0 || a > 3))
+    if (!answers.isArray() || answers.size() != json.readTree(exam.questions).size())
       throw new ResponseStatusException(BAD_REQUEST, "请完成所有题目");
+    for (var answer : answers)
+      if (!answer.isInt() || answer.intValue() < 0 || answer.intValue() > 3)
+        throw new ResponseStatusException(BAD_REQUEST, "每题请选择一个选项，编号为 0 至 3 的整数");
     exam.submitted = Instant.now();
     exam.answers = json.writeValueAsString(answers);
     exams.save(exam);
