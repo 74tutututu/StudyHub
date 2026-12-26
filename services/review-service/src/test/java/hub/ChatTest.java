@@ -26,6 +26,7 @@ class ChatTest {
   MockMvc mvc;
   Tutor tutor;
   volatile String selection = "{\"rows\":[3,1]}";
+  volatile boolean slowModel;
   volatile List<Source> sources =
       List.of(new Source("a.pdf", "One. Two.", 5), new Source("b.pdf", "Three [99]", 6));
 
@@ -38,6 +39,15 @@ class ChatTest {
       Object result = Map.of();
       if (path.equals("/chat/completions")) {
         calls.incrementAndGet();
+        if (slowModel) {
+          try {
+            Thread.sleep(1500);
+          } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+          }
+          exchange.close();
+          return;
+        }
         result = Map.of("choices", List.of(Map.of("message", Map.of("content", selection))));
       } else if (!"Bearer student".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
         status = 403;
@@ -56,6 +66,7 @@ class ChatTest {
     server.start();
     String url = "http://127.0.0.1:" + server.getAddress().getPort();
     var env = new MockEnvironment().withProperty("LEARNING_URL", url)
+        .withProperty("UPSTREAM_READ_TIMEOUT_MS", "500")
         .withProperty("MODE", "live").withProperty("LLM_URL", url)
         .withProperty("LLM_MODEL", "test").withProperty("LLM_KEY", "test");
     tutor = new Tutor(env, json);
@@ -73,6 +84,24 @@ class ChatTest {
   }
 
   @Test
+  void adviceUsesModelOnlyForPendingMistakes() throws Exception {
+    var exams = mock(Exams.class);
+    var stats = new Statistics(new Practice(exams, chats, tutor, json));
+    assertEquals("暂无错题，尝试新的练习。", stats.advice(7, "Bearer student").get("advice"));
+    assertEquals(0, calls.get());
+    var exam = new Exam();
+    exam.id = 19L;
+    exam.questions = json.writeValueAsString(List.of(new Question(
+        "Name the instrument", List.of("a", "b", "c", "d"), 0, "reason", "weather", sources.get(0))));
+    exam.answers = "[1]";
+    when(exams.submitted(7, 8))
+        .thenReturn(List.of(new SubmittedExam(exam.id, exam.submitted, exam.questions, exam.answers)));
+    selection = "Review the weather instruments.";
+    assertEquals(selection, stats.advice(7, "Bearer student").get("advice"));
+    assertEquals(1, calls.get());
+  }
+
+  @Test
   void modelTermsMustComeFromTheRetrievedNotes() throws Exception {
     var notes = List.of(new Source("transport.pdf",
         "UDP preserves datagram boundaries. TCP provides ordered delivery. "
@@ -85,6 +114,11 @@ class ChatTest {
         () -> tutor.generate("protocols", notes));
     assertEquals(502, error.getStatusCode().value());
     assertEquals(2, calls.get());
+    var repeated = new Source("transport.pdf", notes.get(0).text()
+        + " SMTP is a mail protocol.", 17);
+    var paper = tutor.generate("protocols", List.of(repeated));
+    assertEquals(5, paper.size());
+    assertTrue(paper.stream().noneMatch(q -> q.options().contains("invented")));
   }
 
   @Test
@@ -117,6 +151,17 @@ class ChatTest {
         .andExpect(status().isForbidden());
     verifyNoInteractions(chats);
     assertEquals(0, calls.get());
+  }
+
+  @Test
+  void modelReadTimeoutHasSafeResponseAndNoHistory() throws Exception {
+    slowModel = true;
+    var response = ask("student").andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.message").value("资料或模型服务暂不可用，请稍后再试")).andReturn();
+    assertInstanceOf(java.net.SocketTimeoutException.class,
+        org.springframework.core.NestedExceptionUtils.getMostSpecificCause(response.getResolvedException()));
+    assertEquals(1, calls.get());
+    verifyNoInteractions(chats);
   }
 
   @Test
