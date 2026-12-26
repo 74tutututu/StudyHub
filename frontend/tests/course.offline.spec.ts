@@ -1,0 +1,79 @@
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+async function register(browser: Browser, role: string) {
+  const page = await browser.newPage();
+  await page.goto("/");
+  await page.getByRole("button", { name: "立即注册" }).click();
+  const name = role + "_" + randomUUID().slice(0, 7);
+  const password = randomUUID();
+  await page.getByLabel("用户名").fill(name);
+  await page.getByLabel("密码").fill(password);
+  await page.getByRole("button", { name: "注册并进入" }).click();
+  await expect(page.getByText("从一门课开始")).toBeVisible();
+  return page;
+}
+
+function button(page: Page, name: string) {
+  return page.getByRole("button", { name, exact: true });
+}
+
+test("two students share a PDF and a non-member is refused", async ({
+  browser,
+}) => {
+  const owner = await register(browser, "Lin");
+  const student = await register(browser, "Chen");
+  const outsider = await register(browser, "Guest");
+  await button(owner, "创建课程").click();
+  await owner.getByLabel("课程名称").fill("计算机网络");
+  const created = owner.waitForResponse(
+    (r) => r.url().endsWith("/api/courses") && r.request().method() === "POST",
+  );
+  await button(owner, "确认创建").click();
+  const { id } = await (await created).json();
+  const code = await owner.locator(".invite strong").innerText();
+  const path = "/api/courses/" + id + "/notes";
+  const upload = owner.waitForResponse(
+    (r) => r.url().endsWith(path) && r.request().method() === "POST",
+  );
+  const file = "tests/fixtures/network-notes.pdf";
+  await owner.locator("input[type=file]").setInputFiles(file);
+  const saved = await upload;
+  expect(saved.ok()).toBeTruthy();
+  const { id: note } = await saved.json();
+  await expect(owner.getByText("可检索", { exact: true })).toBeVisible({
+    timeout: 30000,
+  });
+
+  // Keep the third user's bearer token inside its own browser context.
+  for (const url of [
+    path,
+    path + "/" + note,
+    "/review/" + id + "/chat",
+    "/review/" + id + "/stats",
+  ]) {
+    const status = await outsider.evaluate(async (url) => {
+      const { token } = JSON.parse(sessionStorage.getItem("user")!);
+      return (
+        await fetch(url, { headers: { Authorization: "Bearer " + token } })
+      ).status;
+    }, url);
+    expect(status).toBe(403);
+  }
+  await button(student, "加入课程").click();
+  await student.getByLabel("邀请码").fill("invalid");
+  await button(student, "确认加入").click();
+  await expect(student.getByText("邀请码无效")).toBeVisible();
+  await student.getByLabel("邀请码").fill(code);
+  await button(student, "确认加入").click();
+  await expect(
+    student.getByText("network-notes.pdf", { exact: true }),
+  ).toBeVisible();
+  await expect(student.locator(".invite")).toHaveCount(0);
+  const download = student.waitForEvent("download");
+  await button(student, "下载 network-notes.pdf").click();
+  expect(await readFile(await (await download).path())).toEqual(
+    await readFile(file),
+  );
+});

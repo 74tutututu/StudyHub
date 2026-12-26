@@ -1,87 +1,67 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
-import { Upload, Download, RefreshCw } from "lucide-vue-next";
-import { api, error, download, type Course, type Note } from "../api";
-const props = defineProps<{ course: Course }>();
-const path = "/api/courses/" + props.course.id + "/notes";
-const notes = ref<Note[]>([]),
-  busy = ref(false);
-const labels: Record<string, string> = {
-  QUEUED: "排队中",
-  PENDING: "解析中",
-  READY: "可检索",
-  FAILED: "解析失败",
-};
-let timer: number | undefined;
-let closed = false;
-async function refresh() {
-  window.clearTimeout(timer);
+import { ref } from "vue";
+import {
+  Copy,
+  Files,
+  MessagesSquare,
+  ListChecks,
+  BookmarkCheck,
+  ChartColumn,
+} from "lucide-vue-next";
+import { ElMessage } from "element-plus";
+import { type Course } from "../api";
+import Books from "../Books.vue";
+import NoteList from "../notes/NoteList.vue";
+
+defineProps<{ course: Course }>();
+const tabs = [
+  { name: "共享笔记", icon: Files },
+  { name: "课程问答", icon: MessagesSquare },
+  { name: "模拟考试", icon: ListChecks },
+  { name: "错题本", icon: BookmarkCheck },
+  { name: "学习统计", icon: ChartColumn },
+] as const;
+const active = ref<string>("共享笔记");
+async function copy(code: string) {
   try {
-    notes.value = await api(path);
-    if (
-      !closed &&
-      notes.value.some((n) => ["PENDING", "QUEUED"].includes(n.state))
-    )
-      timer = window.setTimeout(refresh, 4000);
-  } catch (e) {
-    error(e);
-  }
-}
-onMounted(refresh);
-onUnmounted(() => {
-  closed = true;
-  window.clearTimeout(timer);
-});
-async function upload(e: Event) {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  busy.value = true;
-  try {
-    if (file.size > 10 * 1024 * 1024) throw Error("文件大小不能超过 10 MB");
-    const data = new FormData();
-    data.append("file", file);
-    await api(path, data);
-    await refresh();
-  } catch (e) {
-    error(e);
-  } finally {
-    busy.value = false;
-    input.value = "";
+    await navigator.clipboard.writeText(code);
+    ElMessage.success("邀请码已复制");
+  } catch {
+    ElMessage.info("请选择并复制邀请码");
   }
 }
 </script>
 <template>
-  <section>
-    <small>COURSE SPACE</small>
-    <h2>{{ course.title }}</h2>
-    <p v-if="course.code">
-      课程邀请码　<strong>{{ course.code }}</strong>
-    </p>
-    <div class="bar">
-      <h3>共享笔记 · {{ notes.length }}</h3>
-      <button aria-label="刷新列表" @click="refresh"><RefreshCw /></button>
-      <label class="primary"
-        ><Upload />{{ busy ? "上传中…" : "上传笔记"
-        }}<input
-          type="file"
-          hidden
-          accept=".pdf,.md,.txt"
-          :disabled="busy"
-          @change="upload"
-      /></label>
-    </div>
-    <p v-if="!notes.length">
-      暂无笔记。支持 PDF、Markdown 和 TXT，每份最多 10 MB。
-    </p>
-    <article v-for="note in notes" :key="note.id">
-      <div>
-        <b>{{ note.title }}</b>
-        <p>{{ note.name }} · {{ labels[note.state] || note.state }}</p>
+  <section class="workspace">
+    <div class="banner">
+      <small>COURSE SPACE</small>
+      <h2>{{ course.title }}</h2>
+      <div v-if="course.code" class="invite">
+        邀请码 <strong>{{ course.code }}</strong>
+        <button
+          aria-label="复制邀请码"
+          class="quiet"
+          @click="copy(course.code)"
+        >
+          <Copy />
+        </button>
       </div>
-      <button @click="download(course.id, note.id, note.title).catch(error)">
-        <Download />下载
-      </button>
-    </article>
+      <span v-else>课程成员</span>
+      <Books />
+    </div>
+    <div class="panel">
+      <nav aria-label="课程功能" class="tabs">
+        <button
+          v-for="tab in tabs"
+          :key="tab.name"
+          :aria-current="active === tab.name ? 'page' : undefined"
+          @click="active = tab.name"
+        >
+          <component :is="tab.icon" />{{ tab.name }}
+        </button>
+      </nav>
+      <NoteList v-show="active === '共享笔记'" :course="course" />
+      <p v-if="active !== '共享笔记'" class="empty">{{ active }}正在准备中</p>
+    </div>
   </section>
 </template>

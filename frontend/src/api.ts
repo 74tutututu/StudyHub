@@ -1,10 +1,12 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
+export const mockMode = import.meta.env.DEV && import.meta.env.MODE === "mock";
+export const sessionKey = mockMode ? "studyhub-demo" : "user";
 export type Course = {
   id: number;
   title: string;
   owner: number;
-  code?: string;
+  code?: string | null;
 };
 export type Note = {
   id: number;
@@ -43,10 +45,10 @@ export type Stats = {
   mode: string;
 };
 export const user = ref<{ name: string; id: number; token: string } | null>(
-  JSON.parse(sessionStorage.getItem("user") || "null"),
+  JSON.parse(sessionStorage.getItem(sessionKey) || "null"),
 );
 export function logout() {
-  sessionStorage.clear();
+  sessionStorage.removeItem(sessionKey);
   location.reload();
 }
 export async function api(
@@ -66,6 +68,12 @@ export async function api(
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
     const message = (await r.json().catch(() => ({}))).message;
+    if (path === "/api/courses/join" && r.status === 404)
+      throw Error("邀请码无效");
+    if (path === "/api/auth/register" && r.status === 409)
+      throw Error("用户名已存在");
+    if (path.endsWith("/notes") && r.status === 409)
+      throw Error("该课程已有同名文件");
     throw Error(
       message ||
         (

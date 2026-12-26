@@ -1,0 +1,315 @@
+body {
+  --line: #e5e8f3;
+  --muted: #646e89;
+  --accent: #354edf;
+}
+.shell {
+  width: min(1160px, 94%);
+  margin: auto;
+}
+.top {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.top .shell,
+.row,
+.invite,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top .shell {
+  padding: 16px 0;
+}
+.account {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.demo {
+  font-size: 13px;
+  color: #98441f;
+  background: #fff1e2;
+  padding: 3px 9px;
+  border-radius: 8px;
+  flex: none;
+}
+.quiet {
+  padding: 9px;
+  background: transparent;
+  color: #556080;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 32px 0;
+}
+.panel,
+dialog {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 20px #1b234605;
+}
+aside {
+  padding: 22px 16px;
+}
+aside h3 {
+  padding: 0 10px;
+  margin: 0 0 16px;
+}
+.courses,
+.actions {
+  display: grid;
+  gap: 6px;
+}
+.courses button,
+.actions button {
+  justify-content: start;
+  text-align: left;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  background: white;
+}
+.courses button[aria-current],
+.courses button:hover,
+.actions button:hover {
+  background: #edf0ff;
+  color: #2b42c7;
+}
+.actions {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.actions button {
+  color: var(--muted);
+}
+.workspace {
+  min-width: 0;
+}
+.banner {
+  border-radius: 18px;
+  background:
+    radial-gradient(#cbd5f3 1px, transparent 1px) 0 0/16px 16px,
+    #e9eeff;
+  padding: 26px 28% 26px 32px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.banner > svg {
+  position: absolute;
+  right: 3%;
+  width: 25%;
+  max-height: 95%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.banner h2 {
+  margin: 4px 0 8px;
+}
+.invite,
+.banner > span {
+  color: #4c587d;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.invite strong {
+  font-family: Consolas, monospace;
+  user-select: all;
+  color: #273778;
+  font-size: 16px;
+}
+.invite .quiet {
+  padding: 4px;
+}
+.invite svg {
+  width: 16px;
+  height: 16px;
+}
+.tabs {
+  gap: 0;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  font-size: 15px;
+  flex: 1;
+  padding: 18px 0;
+  background: none;
+  gap: 7px;
+  border-radius: 0;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.tabs button[aria-current],
+.tabs button:hover {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.pane {
+  padding: 24px 28px;
+  overflow-wrap: anywhere;
+}
+.row {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.row h3 {
+  margin-right: auto;
+}
+.row button {
+  font-size: 14px;
+  padding: 10px 14px;
+}
+.count {
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: #eef1ff;
+}
+.empty {
+  padding: 48px 20px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.empty > svg {
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+dialog {
+  width: min(400px, 92vw);
+  padding: 26px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #1b234655;
+}
+dialog input {
+  margin: 8px 0 20px;
+}
+dialog .primary {
+  width: 100%;
+}
+@media (max-width: 980px) {
+  .grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .tabs button {
+    flex-direction: column;
+    font-size: 14px;
+    gap: 5px;
+    padding: 12px 0;
+  }
+  .tabs {
+    padding: 0 6px;
+  }
+  .pane {
+    padding: 20px;
+  }
+  .banner {
+    padding-left: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  .top .shell {
+    gap: 6px;
+    padding: 10px 0;
+  }
+  aside.panel {
+    padding: 10px;
+  }
+  .courses {
+    display: flex;
+    overflow: auto;
+  }
+  .courses button {
+    flex-shrink: 0;
+    max-width: 220px;
+  }
+  aside h3 {
+    display: none;
+  }
+  .actions {
+    display: flex;
+    justify-content: space-around;
+    margin: 8px 0 0;
+    padding-top: 6px;
+  }
+  .actions button,
+  .courses button {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .courses:empty + .actions {
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .banner {
+    margin-bottom: 14px;
+    padding: 16px 23% 16px 18px;
+  }
+  .banner h2 {
+    font-size: 23px;
+  }
+  .banner > svg {
+    width: 21%;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+  .pane {
+    padding: 16px;
+  }
+  .row {
+    gap: 4px;
+  }
+  .row h3 {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .row button {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .banner > svg {
+    display: none;
+  }
+  .banner {
+    padding-right: 14px;
+  }
+  .tabs button {
+    font-size: 11px;
+  }
+  .row button svg {
+    width: 16px;
+  }
+}

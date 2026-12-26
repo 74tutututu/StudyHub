@@ -2,19 +2,30 @@
 import { ref } from "vue";
 import { ArrowRight, BookOpen, UserRound, LockKeyhole } from "lucide-vue-next";
 import Books from "../Books.vue";
-import { api, error, user } from "../api";
+import { api, error, mockMode, sessionKey, user } from "../api";
 const name = ref(""),
   password = ref(""),
   register = ref(false),
   busy = ref(false);
-async function submit() {
+async function submit(demoName?: string) {
+  if (busy.value) return;
   busy.value = true;
   try {
+    if (!demoName && !/^[\p{L}0-9_-]{2,32}$/u.test(name.value))
+      throw Error("用户名限 2–32 个字母、汉字、数字、下划线或短横线");
+    if (
+      !demoName &&
+      (!password.value.trim() ||
+        new TextEncoder().encode(password.value).length > 72)
+    )
+      throw Error("密码不能为空或超过 72 字节");
     user.value = await api(
       "/api/auth/" + (register.value ? "register" : "login"),
-      { name: name.value, password: password.value },
+      demoName
+        ? { name: demoName }
+        : { name: name.value, password: password.value },
     );
-    sessionStorage.setItem("user", JSON.stringify(user.value));
+    sessionStorage.setItem(sessionKey, JSON.stringify(user.value));
   } catch (e) {
     error(e);
   } finally {
@@ -34,7 +45,24 @@ async function submit() {
       </div>
       <small>STUDYHUB　 /　 CST3492</small>
     </section>
-    <form @submit.prevent="submit">
+    <form v-if="mockMode" @submit.prevent>
+      <small>模拟环境</small>
+      <h2>选择演示账号</h2>
+      <p>两个账号共享本次演示的数据。重启模拟服务后，课程和文件会重置。</p>
+      <button
+        v-for="student in ['林一', '陈雨']"
+        :key="student"
+        type="button"
+        class="demo-account"
+        :disabled="busy"
+        @click="submit(student)"
+      >
+        <UserRound />{{ student }} ·
+        {{ student === "林一" ? "创建课程" : "加入课程" }}
+        <ArrowRight />
+      </button>
+    </form>
+    <form v-else @submit.prevent="submit()">
       <h2>{{ register ? "创建学习账号" : "欢迎回来" }}</h2>
       <p>
         {{
@@ -77,3 +105,14 @@ async function submit() {
     </form>
   </main>
 </template>
+
+<style scoped>
+.demo-account {
+  width: 100%;
+  margin-top: 16px;
+  padding: 16px;
+}
+.demo-account svg:last-child {
+  margin-left: auto;
+}
+</style>
