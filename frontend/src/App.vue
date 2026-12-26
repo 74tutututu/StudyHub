@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import {
   BookOpen,
   LogOut,
@@ -9,13 +9,36 @@ import {
   BookMarked,
   X,
 } from "lucide-vue-next";
-import { api, user, logout, error, mockMode, type Course } from "./api";
+import {
+  api,
+  user,
+  courses,
+  logout,
+  error,
+  messageOf,
+  mockMode,
+  type Course,
+} from "./api";
 import Login from "./courses/Login.vue";
 import Workspace from "./courses/Workspace.vue";
 
-const courses = ref<Course[]>([]);
-const selected = ref<Course>();
+const selectedId = ref<number>();
+const selected = computed(
+  () =>
+    courses.value.find((c) => c.id === selectedId.value) ?? courses.value[0],
+);
 const entry = ref<HTMLDialogElement>();
+const workspace = ref<InstanceType<typeof Workspace>>();
+const entryError = ref("");
+function canLeave() {
+  return (
+    !workspace.value?.pending ||
+    window.confirm("当前考试尚未完成，离开后将丢失本页作答。确认离开？")
+  );
+}
+function selectCourse(id: number) {
+  if (selected.value?.id !== id && canLeave()) selectedId.value = id;
+}
 const joining = ref(false);
 const value = ref("");
 const loading = ref(false);
@@ -33,7 +56,7 @@ async function refresh(id?: number) {
       if (batch.length < 50) break;
     }
     courses.value = rows;
-    selected.value = rows.find((c) => c.id === id) ?? rows[0];
+    selectedId.value = id;
   } catch (e) {
     failed.value = true;
     error(e);
@@ -50,13 +73,15 @@ watch(
 );
 
 function open(join: boolean) {
+  entryError.value = "";
   joining.value = join;
   value.value = "";
   entry.value?.showModal();
 }
 async function save() {
-  if (!value.value || busy.value) return;
+  if (!value.value || busy.value || !canLeave()) return;
   busy.value = true;
+  entryError.value = "";
   try {
     const result = joining.value
       ? await api("/api/courses/join", { code: value.value })
@@ -64,7 +89,7 @@ async function save() {
     entry.value?.close();
     await refresh(result.id);
   } catch (e) {
-    error(e);
+    entryError.value = messageOf(e);
   } finally {
     busy.value = false;
   }
@@ -82,7 +107,7 @@ async function save() {
           class="quiet"
           aria-label="退出登录"
           title="退出登录"
-          @click="logout"
+          @click="canLeave() && logout()"
         >
           <LogOut />
         </button>
@@ -96,7 +121,7 @@ async function save() {
             v-for="course in courses"
             :key="course.id"
             :aria-current="selected?.id === course.id ? 'page' : undefined"
-            @click="selected = course"
+            @click="selectCourse(course.id)"
           >
             <BookMarked />{{ course.title }}
           </button>
@@ -114,7 +139,12 @@ async function save() {
         <p>课程加载失败</p>
         <button @click="refresh(selected?.id)">重试</button>
       </div>
-      <Workspace v-else-if="selected" :key="selected.id" :course="selected" />
+      <Workspace
+        ref="workspace"
+        v-else-if="selected"
+        :key="selected.id"
+        :course="selected"
+      />
       <div v-else class="panel empty">
         <template v-if="loading">正在加载课程…</template>
         <template v-else>
@@ -145,6 +175,8 @@ async function save() {
           >{{ joining ? "邀请码" : "课程名称" }}
           <input
             v-model.trim="value"
+            :disabled="busy"
+            @input="entryError = ''"
             autofocus
             required
             maxlength="100"
@@ -153,6 +185,7 @@ async function save() {
             "
           />
         </label>
+        <p role="alert" v-if="entryError">{{ entryError }}</p>
         <button class="primary" :disabled="busy || !value">
           {{ busy ? "请稍候…" : joining ? "确认加入" : "确认创建" }}
         </button>

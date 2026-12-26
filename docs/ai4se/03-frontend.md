@@ -1,0 +1,46 @@
+# Frontend implementation, tests and delivery
+
+## 21 December 2026
+
+The user requested the member A tasks on a separate development branch with small commits. They approved the eight GitHub issues and staged draft reviews. They then asked to finish the work in one session while keeping separate commits. The team slide cover uses A, B, C and D as requested. All commits use their actual creation times.
+
+**Implementation decision.** Codex inspected the existing Vue screens and the Learning and Review controllers. The proposed design retained the authenticated request helper, added a course-scoped workspace and used a separate Vite mode for fixtures. Mock accounts use a different session key. The real browser tests use separate sessions and the original Java services. A server check on every protected resource remains necessary even when navigation hides it.
+
+**Follow-up and trade-off.** The user allowed missing collaborator interfaces to remain open. The Java endpoints already supported citations, grading and retry, so the frontend calls them directly. We left online model evaluation and deployment acceptance open. Relying on a fixed option letter would make the offline test dependent on shuffling. The test instead matches the visible handout, selects one deliberately wrong option and uses the graded result for the retry.
+
+**Review.** The first sample PDF included a footer, which the offline generator selected as question material. After inspecting the recording, Codex removed the decorative text, recorded a second run and repeated the workflow with three fresh groups of accounts. The browser checks also verify missing sources and reject a paper containing a correct answer. The [test record](../frontend/README.md) distinguishes real and simulated paths. No human sign-off, rehearsal or live model result is implied.
+
+## Commit evidence
+
+Run the commands from the repository root. The linked changes show the patch and the paths below hold the corresponding evidence. The requirements commit belongs to the original team history.
+
+| Stage | Reproduce the change | Evidence |
+| --- | --- | --- |
+| Requirements | [a107f00](https://github.com/74tutututu/StudyHub/commit/a107f00) · `git show a107f00 -- docs/ai4se/01-requirements.md` | [Original scope](01-requirements.md) |
+| Design and planning | [ea1d86e](https://github.com/74tutututu/StudyHub/commit/ea1d86e) · `git show ea1d86e -- frontend/README.md` | [Course flow](../../frontend/README.md) |
+| Implementation | [ce23e7b](https://github.com/74tutututu/StudyHub/commit/ce23e7b) · `git show ce23e7b -- frontend/src/review/CourseChat.vue` | [Cited answer](../frontend/evidence/citation.png) |
+| Testing and review | [b4a1d96](https://github.com/74tutututu/StudyHub/commit/b4a1d96) · `git show b4a1d96 -- frontend/tests/course.offline.spec.ts` | [Three-account test](../../frontend/tests/course.offline.spec.ts) |
+| Delivery | [9971c9b](https://github.com/74tutututu/StudyHub/commit/9971c9b) · `git show --stat 9971c9b` | [Recording](../frontend/evidence/student.mp4) and [speaker notes](../frontend/defence.md) |
+
+Member A should confirm the demonstrated behaviour together with B. Keep real credentials, student IDs and private configuration outside the public repository.
+
+## 23 December · Integration review
+
+The follow-up request was to compare A's pending work with the other remote branches and review the frontend. Codex checked the controllers against the UI and ran Chrome against an isolated PostgreSQL instance, Learning at `87dd6c8` and the Review code shared with `main` at `08e935b`. Both services ran in offline mode.
+
+| Reproduction | Decision and evidence |
+| --- | --- |
+| Remove a student after the student has viewed a cited answer. A request fails, but the cached answer remains. | Remove the course and unmount its cached views on access loss. Check membership before showing cached tabs. A forbidden deletion requires a separate membership check. See [access tests](../../frontend/tests/access.offline.spec.ts). |
+| Let the server finish grading, then drop its response. Open statistics during a different submission. | Look up the submitted paper by ID before offering a retry. Refresh an open statistics view after grading. See [submission tests](../../frontend/tests/submit.offline.spec.ts). |
+| Switch courses with an unfinished paper or load a damaged browser session. | Confirm before leaving the paper and discard unreadable sessions. See [browser tests](../../frontend/tests/preview.mock.spec.ts). |
+| Check member counts, reactions and deletion against B's implementation. | Use server counts, keep stars private to the account and confirm removals. See [members](../../frontend/tests/members.offline.spec.ts) and [notes](../../frontend/tests/notes.offline.spec.ts). |
+
+Manual follow-up for the team includes checking citations and advice from a configured live model and running the same course flow through the deployed proxy. The existing video and slide screenshots document the original offline run.
+
+## 26 December · Release candidate
+
+The follow-up requested completion of the remaining integration and presentation work. The team asked what D had supplied. Inspection found a Compose file, Nginx proxy configuration and a deployment controller tied to a specific WSL project. This machine lacked that project directory and the private live settings. A successful image publication establishes the identity of the images. It leaves the host version unconfirmed.
+
+Codex combined the Learning and Review changes without modifying the contributors' branches. The browser ran through a local Nginx instance with loopback upstreams. A new site test requires an explicit origin and expected mode. It refuses to substitute Vite for an unavailable deployment. A recorded three-account workflow at [770c440](https://github.com/74tutututu/StudyHub/commit/770c440) now includes the member list and advice. The new [report](../frontend/StudyHub-Report.pdf) distinguishes C's live HTTP evidence from A's local browser test.
+
+The original five change extracts use `git show --stat --patch --unified=0` with author metadata omitted. See [requirements](A-git/01-requirements-a107f00.txt), [design](A-git/02-design-ea1d86e.txt), [implementation](A-git/03-implementation-ce23e7b.txt), [testing](A-git/04-testing-b4a1d96.txt) and [delivery](A-git/05-delivery-9971c9b.txt). The delivery extract lists binary changes. The current images and recording reflect the later run. The four speakers must record their own rehearsal times and verify student details privately.

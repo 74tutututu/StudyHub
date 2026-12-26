@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyHub rehearsal</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f7ff;color:#1b2346;font:17px/1.5 Arial,sans-serif;margin:0}
+main{max-width:980px;margin:auto;padding:5vh 5vw}
+header,nav,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+header{justify-content:space-between}
+a,h2{color:#3047c7}
+h1{font-size:26px}h2{font-size:22px;margin:12px 0}
+section{background:white;padding:4%;border:1px solid #d9dff4;border-radius:18px;margin:18px 0}
+time{display:block;font-size:clamp(50px,12vw,104px);line-height:1.2;font-weight:bold;font-variant-numeric:tabular-nums}
+button,select{padding:10px 16px;font:inherit;border:1px solid #c6ceef;border-radius:9px;background:white;color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+#play{background:#354edf;color:white}#clock.late{color:#b2391d}
+progress{width:100%;height:18px;accent-color:#354edf}
+video{width:100%;background:#151b36;border-radius:10px;max-height:60vh}
+summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
+</style>
+<main>
+<header><h1>StudyHub rehearsal</h1>
+<select id="round" aria-label="Practice round">
+<option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
+</select></header>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">Slides</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<section>
+<div id="target"></div>
+<time id="clock">00:00</time>
+<progress max="1200" value="0" aria-label="Total presentation time"></progress>
+<h2 id="speaker"></h2>
+<p id="cue"></p>
+<div class="controls">
+<button id="play">Start</button><button id="next" disabled>Next speaker</button><button id="reset">Reset</button>
+</div>
+<ol id="record"></ol>
+<button id="save" disabled>Save times</button>
+</section>
+<details>
+<summary>Play the 37-second backup offline</summary>
+<p>Recorded with local Java services and keyword search. The invitation code is hidden.</p>
+<video src="evidence/student.mp4" preload="metadata" controls playsinline></video>
+</details>
+</main>
+<script>
+const slots=[
+ ["A",240,"1–4","Show the shared PDF and verify a citation. Explain 5 correct answers out of 6.","Play the recording. Why does the screen show 83% when no mistakes remain?"],
+ ["B",270,"5–6","Explain the third account's HTTP 403 and the transaction rollback.","What happens to the row and the queue message after a forced rollback?"],
+ ["C",270,"7–9","Show the answer key boundary and explain the two k6 measurements.","Did higher throughput make the slowest requests faster?"],
+ ["D",300,"10–11","Show the release checks and distinguish publication from deployment.","How would you identify the version actually serving students?"]
+]
+const el=id=>document.getElementById(id)
+const fmt=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,"0")).join(":")
+let index=0,elapsed=0,at=null,results=[]
+function current(){return elapsed+(at===null?0:(performance.now()-at)/1000)}
+function draw(){
+ const total=current(),start=results.reduce((s,r)=>s+r,0),used=total-start
+ const slot=slots[index]
+ el("clock").textContent=fmt(total)
+ el("clock").classList.toggle("late",total>=1200||!!slot&&used>slot[1])
+ document.querySelector("progress").value=total
+ el("target").textContent="Talk 18:00  /  With transitions 20:00"
+ el("speaker").textContent=slot?slot[0]+"   ·   Slides "+slot[2]+"   ·   "+fmt(used)+" of "+fmt(slot[1]):"Round complete"
+ el("cue").textContent=slot?slot[3+el("round").selectedIndex]:total>1200?"Over the 20-minute limit by "+fmt(total-1200):"Time remaining for transitions and delays: "+fmt(1200-total)
+ el("play").textContent=at===null?(elapsed?"Resume":"Start"):"Pause"
+ el("play").disabled=!slot
+ el("round").disabled=!!total||at!==null
+ el("next").disabled=at===null
+ el("next").textContent=index===3?"Finish":"Next speaker"
+ el("save").disabled=!!slot
+}
+el("play").onclick=()=>{elapsed=current();at=at===null?performance.now():null;draw()}
+el("next").onclick=()=>{
+ const total=current()
+ const value=total-results.reduce((s,r)=>s+r,0)
+ results.push(value)
+ const li=document.createElement("li")
+ li.textContent=slots[index][0]+"  "+fmt(value)+" / "+fmt(slots[index][1])
+ el("record").append(li)
+ if(++index===slots.length){elapsed=total;at=null}
+ draw()
+}
+el("reset").onclick=()=>{
+ if((results.length||current())&&!confirm("Clear these rehearsal times?"))return
+ index=elapsed=0;at=null;results=[];el("record").replaceChildren();draw()
+}
+el("save").onclick=()=>{
+ const a=document.createElement("a")
+ const txt=[el("round").value,new Date().toISOString(),el("record").innerText,"Total "+fmt(elapsed)].join("\n")
+ a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}))
+ a.download="studyhub-round-"+(el("round").selectedIndex+1)+".txt"
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+el("round").onchange=draw
+draw();setInterval(draw,200)
+</script>
+</html>

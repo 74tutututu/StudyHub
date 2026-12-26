@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from "vue";
 import { ListChecks, CheckCircle2 } from "lucide-vue-next";
-import { api, messageOf, type Result, type Question } from "../api";
+import {
+  api,
+  ApiError,
+  messageOf,
+  type Result,
+  type Question,
+  type Stats,
+} from "../api";
 import Citation from "./Citation.vue";
 import ProgressRing from "../notes/ProgressRing.vue";
 
 type Exam = { id: number; questions: Pick<Question, "question" | "options">[] };
 const props = defineProps<{ course: number }>();
+const emit = defineEmits<{ graded: [] }>();
 const base = "/review/" + props.course;
 const topic = ref("");
 const exam = ref<Exam>();
@@ -30,12 +38,21 @@ async function start(isRetry = false) {
       ? await api(base + "/retry", undefined, "POST")
       : await api(base + "/exams", { query: topic.value.trim() });
     if (
-      !paper.questions?.length ||
+      !Number.isSafeInteger(paper?.id) ||
+      paper.id <= 0 ||
+      !Array.isArray(paper.questions) ||
+      !paper.questions.length ||
+      paper.questions.length > 5 ||
       (!isRetry && paper.questions.length !== 5) ||
       paper.questions.some(
         (q) =>
-          !q.question ||
-          q.options?.length !== 4 ||
+          typeof q?.question !== "string" ||
+          !q.question.trim() ||
+          !Array.isArray(q.options) ||
+          q.options.length !== 4 ||
+          q.options.some(
+            (option) => typeof option !== "string" || !option.trim(),
+          ) ||
           "correctAnswer" in q ||
           "explanation" in q,
       )
@@ -50,6 +67,20 @@ async function start(isRetry = false) {
   }
 }
 defineExpose({ pending, start });
+async function grade(id: number): Promise<Result> {
+  try {
+    const graded: Result = await api(base + "/exams/" + id, answers.value);
+    if (graded?.id !== id) throw Error("未收到本次考试成绩，请重试");
+    return graded;
+  } catch (e) {
+    if (e instanceof ApiError && e.status < 500 && e.status !== 409) throw e;
+    // The transaction may already have committed. Do not blindly submit again.
+    const stats: Stats = await api(base + "/stats");
+    const saved = stats.results.find((r) => r.id === id);
+    if (!saved) throw e;
+    return saved;
+  }
+}
 async function submit() {
   if (
     !exam.value ||
@@ -60,10 +91,11 @@ async function submit() {
   busy.value = true;
   problem.value = "";
   try {
-    result.value = await api(base + "/exams/" + exam.value.id, answers.value);
+    result.value = await grade(exam.value.id);
     exam.value = undefined;
+    emit("graded");
     await nextTick();
-    panel.value?.focus();
+    if (panel.value?.getClientRects().length) panel.value.focus();
   } catch (e) {
     problem.value = messageOf(e);
   } finally {

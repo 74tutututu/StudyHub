@@ -8,6 +8,10 @@ export type Course = {
   owner: number;
   code?: string | null;
 };
+export const courses = ref<Course[]>([]);
+export function forgetCourse(id: number) {
+  courses.value = courses.value.filter((course) => course.id !== id);
+}
 export type Note = {
   id: number;
   title: string;
@@ -44,12 +48,37 @@ export type Stats = {
   correct: number;
   mode: string;
 };
-export const user = ref<{ name: string; id: number; token: string } | null>(
-  JSON.parse(sessionStorage.getItem(sessionKey) || "null"),
-);
+type Session = { name: string; id: number; token: string };
+function readSession(): Session | null {
+  const raw = sessionStorage.getItem(sessionKey);
+  if (raw === null) return null;
+  try {
+    const value = JSON.parse(raw);
+    if (
+      Number.isSafeInteger(value?.id) &&
+      typeof value.name === "string" &&
+      typeof value.token === "string" &&
+      value.token.trim()
+    )
+      return value;
+  } catch {
+    // A truncated record must not prevent the login form from mounting.
+  }
+  sessionStorage.removeItem(sessionKey);
+  return null;
+}
+export const user = ref(readSession());
 export function logout() {
   sessionStorage.removeItem(sessionKey);
   location.reload();
+}
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 export async function api(
   path: string,
@@ -68,6 +97,15 @@ export async function api(
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
+    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)\//)?.[1];
+    if (r.status === 403 && course) {
+      // A rejected deletion can also mean the caller is still a member but not the author.
+      if (method === "DELETE") await api("/api/courses/" + course + "/access");
+      else if (courses.value.some((c) => c.id === Number(course))) {
+        forgetCourse(Number(course));
+        ElMessage.warning("你已不在该课程中");
+      }
+    }
     const message = (await r.json().catch(() => ({}))).message;
     if (path === "/api/courses/join" && r.status === 404)
       throw Error("邀请码无效");
@@ -75,7 +113,10 @@ export async function api(
       throw Error("用户名已存在");
     if (path.endsWith("/notes") && r.status === 409)
       throw Error("该课程已有同名文件");
-    throw Error(
+    if (method === "DELETE" && r.status === 409)
+      throw Error("笔记暂时无法删除，请稍后重试");
+    throw new ApiError(
+      r.status,
       message ||
         (
           {

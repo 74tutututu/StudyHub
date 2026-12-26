@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
-import { Upload, Download, RefreshCw, Files } from "lucide-vue-next";
-import { api, error, download, type Course, type Note } from "../api";
+import {
+  Upload,
+  Download,
+  RefreshCw,
+  Files,
+  ThumbsUp,
+  Star,
+  Trash2,
+} from "lucide-vue-next";
+import { api, error, download, user, type Course, type Note } from "../api";
 const props = defineProps<{ course: Course }>();
 const path = "/api/courses/" + props.course.id + "/notes";
 const notes = ref<Note[]>([]);
 const busy = ref(false);
+const changing = ref(new Set<number>());
 const loading = ref(true);
 const failed = ref(false);
 const picker = ref<HTMLInputElement>();
@@ -65,6 +74,30 @@ async function upload() {
     input.value = "";
   }
 }
+async function change(note: Note, action: "like" | "star" | "delete") {
+  if (changing.value.has(note.id)) return;
+  if (
+    action === "delete" &&
+    !window.confirm(
+      "确认删除「" + note.title + "」？所有成员都将无法再下载此文件。",
+    )
+  )
+    return;
+  changing.value.add(note.id);
+  const url = path + "/" + note.id;
+  try {
+    if (action === "delete") await api(url, undefined, "DELETE");
+    else {
+      const on = action === "like" ? !note.liked : !note.starred;
+      await api(url + "/" + action + "?on=" + on, undefined, "POST");
+    }
+    await refresh();
+  } catch (e) {
+    if (!closed) error(e);
+  } finally {
+    changing.value.delete(note.id);
+  }
+}
 function size(bytes: number) {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1024 ** 2) return (bytes / 1024).toFixed(1) + " KB";
@@ -122,14 +155,46 @@ function size(bytes: number) {
       <span role="status" class="state" :class="note.state">{{
         labels[note.state] || note.state
       }}</span>
-      <button
-        class="quiet"
-        :aria-label="'下载 ' + note.title"
-        title="下载"
-        @click="download(course.id, note.id, note.title).catch(error)"
-      >
-        <Download />
-      </button>
+      <div class="tools">
+        <button
+          class="quiet"
+          :aria-pressed="note.liked"
+          :aria-label="'点赞 ' + note.title"
+          :title="note.liked ? '取消点赞' : '点赞'"
+          :disabled="changing.has(note.id)"
+          @click="change(note, 'like')"
+        >
+          <ThumbsUp />{{ note.likes }}
+        </button>
+        <button
+          class="quiet"
+          :aria-pressed="note.starred"
+          :aria-label="'收藏 ' + note.title"
+          :title="note.starred ? '取消收藏' : '收藏'"
+          :disabled="changing.has(note.id)"
+          @click="change(note, 'star')"
+        >
+          <Star />
+        </button>
+        <button
+          class="quiet"
+          :aria-label="'下载 ' + note.title"
+          title="下载"
+          @click="download(course.id, note.id, note.title).catch(error)"
+        >
+          <Download />
+        </button>
+        <button
+          v-if="user?.id === course.owner || user?.id === note.author"
+          class="quiet delete"
+          :aria-label="'删除 ' + note.title"
+          title="删除"
+          :disabled="changing.has(note.id)"
+          @click="change(note, 'delete')"
+        >
+          <Trash2 />
+        </button>
+      </div>
     </article>
     <p class="hint">
       支持 PDF、Markdown 和 TXT，每份最多 10
@@ -144,6 +209,25 @@ function size(bytes: number) {
   gap: 16px;
   border-top: 1px solid var(--line);
   padding: 18px 0;
+}
+.tools {
+  display: flex;
+  gap: 3px;
+}
+.tools button {
+  gap: 5px;
+  font-size: 14px;
+}
+.tools [aria-pressed="true"] {
+  color: var(--accent);
+  background: #edf0ff;
+}
+.tools [aria-pressed="true"] svg {
+  fill: #c8d3ff;
+}
+.tools .delete:hover {
+  color: #a63825;
+  background: #fff0eb;
 }
 .file-type {
   background: #eaefff;
@@ -192,9 +276,14 @@ function size(bytes: number) {
 .hint {
   margin: 4px 0 0;
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 761px) and (max-width: 850px) {
   .file-row {
     gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tools {
+    width: 100%;
+    justify-content: flex-end;
   }
   .file-type {
     display: none;

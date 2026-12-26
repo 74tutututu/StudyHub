@@ -4,10 +4,10 @@ import { createDemo } from "./api.mjs";
 
 function classroom() {
   const respond = createDemo();
-  return (path, token, body) =>
+  return (path, token, body, method = body ? "POST" : "GET") =>
     respond(
       new Request("http://localhost/api/" + path, {
-        method: body ? "POST" : "GET",
+        method,
         headers: token ? { Authorization: "Bearer " + token } : {},
         body: body instanceof FormData ? body : JSON.stringify(body),
       }),
@@ -42,4 +42,64 @@ test("demo files require membership and only the owner sees the code", async () 
   const [joined] = await (await call("courses", token)).json();
   assert.equal(joined.code, null);
   assert.equal(await (await call(file, token)).text(), "UDP");
+});
+
+test("member lists count ready notes and protect the course owner", async () => {
+  const call = classroom();
+  const student = "demo-student";
+  const owner = "demo-owner";
+  await call("courses/join", student, { code: "net-2026" });
+  const list = "courses/2/members";
+  const members = await (await call(list, student)).json();
+  assert.deepEqual(members, [
+    { id: 1, name: "林一", uploads: 3 },
+    { id: 2, name: "陈雨", uploads: 0 },
+  ]);
+  assert.equal(
+    (await call(list + "/1", student, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(list + "/1", owner, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(list + "/2", owner, undefined, "DELETE")).status,
+    200,
+  );
+  assert.equal((await call("courses/2/access", student)).status, 403);
+});
+
+test("likes and stars belong to one member and deleted samples cannot be used for a new quiz", async () => {
+  const call = classroom();
+  const student = "demo-student";
+  const owner = "demo-owner";
+  const path = "courses/2/notes";
+  await call("courses/join", student, { code: "net-2026" });
+  for (const kind of ["like", "like", "star"])
+    assert.equal(
+      (await call(path + "/3/" + kind + "?on=true", student, undefined, "POST"))
+        .status,
+      200,
+    );
+  const [mine] = await (await call(path, student)).json();
+  const [theirs] = await (await call(path, owner)).json();
+  assert.equal(mine.likes, 1);
+  assert.equal(mine.liked, true);
+  assert.equal(mine.starred, true);
+  assert.equal(theirs.starred, false);
+  assert.equal(theirs.liked, false);
+  assert.equal(
+    (await call(path + "/3", student, undefined, "DELETE")).status,
+    403,
+  );
+  assert.equal(
+    (await call(path + "/3", owner, undefined, "DELETE")).status,
+    200,
+  );
+  assert.equal((await call(path + "/3", owner)).status, 404);
+  assert.equal(
+    (await call("../review/2/exams", student, { query: "HTTP" })).status,
+    422,
+  );
 });

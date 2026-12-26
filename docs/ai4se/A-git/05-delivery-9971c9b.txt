@@ -1,0 +1,56 @@
+commit 9971c9b6ef7db458767ed2eeb8f848f7bd400c2c
+Date 2026-12-21T07:34:03-06:00
+docs(demo): capture the shared course and graded retry in Chrome
+---
+ docs/frontend/evidence/citation.png | Bin 0 -> 78316 bytes
+ docs/frontend/evidence/grade.png    | Bin 0 -> 89397 bytes
+ docs/frontend/evidence/join.png     | Bin 0 -> 36694 bytes
+ docs/frontend/evidence/login.png    | Bin 0 -> 89690 bytes
+ docs/frontend/evidence/quiz.png     | Bin 0 -> 84598 bytes
+ docs/frontend/evidence/retry.png    | Bin 0 -> 66385 bytes
+ docs/frontend/evidence/shared.png   | Bin 0 -> 69188 bytes
+ docs/frontend/evidence/stats.png    | Bin 0 -> 76577 bytes
+ docs/frontend/evidence/student.mp4  | Bin 0 -> 888427 bytes
+ docs/frontend/evidence/upload.png   | Bin 0 -> 69138 bytes
+ 10 files changed, 0 insertions(+), 0 deletions(-)
+
+diff --git a/docs/frontend/evidence/citation.png b/docs/frontend/evidence/citation.png
+new file mode 100644
+index 0000000..818e717
+Binary files /dev/null and b/docs/frontend/evidence/citation.png differ
+diff --git a/docs/frontend/evidence/grade.png b/docs/frontend/evidence/grade.png
+new file mode 100644
+index 0000000..d262d99
+Binary files /dev/null and b/docs/frontend/evidence/grade.png differ
+diff --git a/docs/frontend/evidence/join.png b/docs/frontend/evidence/join.png
+new file mode 100644
+index 0000000..19dba9c
+Binary files /dev/null and b/docs/frontend/evidence/join.png differ
+diff --git a/docs/frontend/evidence/login.png b/docs/frontend/evidence/login.png
+new file mode 100644
+index 0000000..fcaf251
+Binary files /dev/null and b/docs/frontend/evidence/login.png differ
+diff --git a/docs/frontend/evidence/quiz.png b/docs/frontend/evidence/quiz.png
+new file mode 100644
+index 0000000..075942b
+Binary files /dev/null and b/docs/frontend/evidence/quiz.png differ
+diff --git a/docs/frontend/evidence/retry.png b/docs/frontend/evidence/retry.png
+new file mode 100644
+index 0000000..f3b4058
+Binary files /dev/null and b/docs/frontend/evidence/retry.png differ
+diff --git a/docs/frontend/evidence/shared.png b/docs/frontend/evidence/shared.png
+new file mode 100644
+index 0000000..de53f84
+Binary files /dev/null and b/docs/frontend/evidence/shared.png differ
+diff --git a/docs/frontend/evidence/stats.png b/docs/frontend/evidence/stats.png
+new file mode 100644
+index 0000000..849ee8b
+Binary files /dev/null and b/docs/frontend/evidence/stats.png differ
+diff --git a/docs/frontend/evidence/student.mp4 b/docs/frontend/evidence/student.mp4
+new file mode 100644
+index 0000000..379628f
+Binary files /dev/null and b/docs/frontend/evidence/student.mp4 differ
+diff --git a/docs/frontend/evidence/upload.png b/docs/frontend/evidence/upload.png
+new file mode 100644
+index 0000000..a2b4ffa
+Binary files /dev/null and b/docs/frontend/evidence/upload.png differ
