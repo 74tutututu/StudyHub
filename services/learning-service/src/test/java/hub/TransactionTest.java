@@ -2,55 +2,97 @@ package hub;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import jakarta.jms.Connection;
+import jakarta.jms.JMSException;
+import jakarta.jms.MessageConsumer;
+import jakarta.jms.Session;
+import java.sql.DriverManager;
+import java.util.*;
 import org.apache.activemq.ActiveMQConnectionFactory;
 import org.apache.activemq.broker.BrokerService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.*;
-import org.testcontainers.containers.PostgreSQLContainer;
 
-@SpringBootTest(properties = {"worker=false", "JWT_SECRET=01234567890123456789012345678901"})
-class TransactionTest {
-  static final PostgreSQLContainer<?> pg =
-      new PostgreSQLContainer<>("postgres:16-alpine")
-          .withUsername("learning")
-          .withCommand("postgres", "-c", "max_prepared_transactions=100");
-
-  @DynamicPropertySource
-  static void config(DynamicPropertyRegistry r) {
-    pg.start();
-    r.add("DB_URL", pg::getJdbcUrl);
-    r.add("DB_PASSWORD", pg::getPassword);
-  }
-
-  @Autowired JdbcTemplate db;
+class TransactionTest extends HttpTestBase {
   @Autowired UploadQueue uploads;
   @Autowired BrokerService broker;
   @Autowired WeKnoraClient index;
+  User user;
+  Course course;
+  Connection connection;
+  MessageConsumer consumer;
+
+  @BeforeEach
+  void setup() throws Exception {
+    user = register("Owner");
+    course = course(user);
+    connection =
+        new ActiveMQConnectionFactory(broker.getVmConnectorURI() + "?create=false")
+            .createConnection();
+    var session = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
+    consumer = session.createConsumer(session.createQueue("index.notes"));
+    connection.start();
+    assertNull(consumer.receive(200));
+    assertTrue(visible().isEmpty());
+  }
+
+  @AfterEach
+  void close() throws JMSException {
+    if (connection != null) connection.close();
+  }
+
+  List<Long> visible() throws Exception {
+    try (var independent =
+            DriverManager.getConnection(pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
+        var query = independent.prepareStatement("select id from notes where course=?")) {
+      query.setLong(1, course.id());
+      try (var rows = query.executeQuery()) {
+        List<Long> ids = new ArrayList<>();
+        while (rows.next()) ids.add(rows.getLong(1));
+        return ids;
+      }
+    }
+  }
+
+  long commit() throws Exception {
+    long id =
+        uploads.enqueue(
+            course.id(), user.id(), "saved.txt", "JMS delivers events".getBytes(), false);
+    assertEquals(List.of(id), visible());
+    var message = consumer.receive(3000);
+    assertNotNull(message);
+    assertEquals(Long.toString(id), message.getBody(String.class));
+    assertNull(consumer.receive(500));
+    System.out.printf("commit: rows 0 -> 1, index.notes payload %d, no extra message%n", id);
+    return id;
+  }
 
   @Test
-  void rollbackCommitAndRedelivery() throws Exception {
-    db.update("insert into users(name,hash) values('test','test')");
-    db.update("insert into courses(title,owner,code) values('test',1,'test')");
-    try (var con =
-            new ActiveMQConnectionFactory(broker.getVmConnectorURI() + "?create=false")
-                .createConnection();
-        var session = con.createSession(false, 1);
-        var consumer = session.createConsumer(session.createQueue("index.notes"))) {
-      con.start();
-      byte[] bytes = "JMS delivers events".getBytes();
-      assertThrows(IllegalStateException.class, () -> uploads.enqueue(1, 1, "a.txt", bytes, true));
-      assertEquals(0, db.queryForObject("select count(*) from notes", Integer.class));
-      assertNull(consumer.receive(500));
-      long id = uploads.enqueue(1, 1, "a.txt", bytes, false);
-      assertEquals("" + id, consumer.receive(2000).getBody(String.class));
-      index.process(id);
-      index.process(id);
-      assertEquals(1, index.search(1, "JMS", false).size());
-      assertTrue(index.search(1, "absent", false).isEmpty());
-      assertTrue(index.search(2, "JMS", false).isEmpty());
-    }
+  void commitBoth() throws Exception {
+    commit();
+  }
+
+  @Test
+  void rollbackBoth() throws Exception {
+    long previous = commit();
+    var failure =
+        assertThrows(
+            IllegalStateException.class,
+            () -> uploads.enqueue(course.id(), user.id(), "rollback.txt", new byte[] {1}, true));
+    assertEquals("rollback demo", failure.getMessage());
+    assertEquals(List.of(previous), visible());
+    assertNull(consumer.receive(1000));
+    System.out.printf(
+        "rollback after send: rows 1 -> 1 (kept %d), no message within 1000 ms%n", previous);
+  }
+
+  @Test
+  void duplicateProcessing() throws Exception {
+    long id = commit();
+    index.process(id);
+    index.process(id);
+    assertEquals(1, index.search(course.id(), "JMS", false).size());
+    assertTrue(index.search(course.id(), "absent", false).isEmpty());
+    assertTrue(index.search(course(user).id(), "JMS", false).isEmpty());
   }
 }

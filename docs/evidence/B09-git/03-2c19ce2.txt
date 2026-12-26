@@ -1,0 +1,46 @@
+commit 2c19ce2a04587e55f5e0407e64f8e6cbda174cad
+fix(learning): keep rejected credentials out of validation logs (Refs #2)
+
+diff --git a/docs/ai4se/03-B01.md b/docs/ai4se/03-B01.md
+index e21b628..3b9be98 100644
+--- a/docs/ai4se/03-B01.md
++++ b/docs/ai4se/03-B01.md
+@@ -19,0 +20,4 @@ Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
++
++## 追加检查 · Refs #2
++
++“错误不泄露凭据”也应覆盖默认日志。B03 回归时发现 Spring MVC 将过短密码作为 rejected value 记录。AuthTest.invalidPasswordStaysOutOfLogs 使用合成值，修复前失败。仅在 Auth 捕获字段校验异常，统一 400，不输出原始字段值。全模块 verify 7 项通过，失败、错误、跳过均为零。
+diff --git a/docs/evidence/B03.md b/docs/evidence/B03.md
+new file mode 100644
+index 0000000..a148aed
+--- /dev/null
++++ b/docs/evidence/B03.md
+@@ -0,0 +1 @@
++- B03 · [`e89cd622`](https://github.com/74tutututu/StudyHub/commit/e89cd6221570dd82033c230ed196ce44dd7c69bc) · [Actions 50702967172](https://github.com/74tutututu/StudyHub/actions/runs/50702967172) success · Learning Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+diff --git a/services/learning-service/src/main/java/hub/Auth.java b/services/learning-service/src/main/java/hub/Auth.java
+index 621cb0a..812f650 100644
+--- a/services/learning-service/src/main/java/hub/Auth.java
++++ b/services/learning-service/src/main/java/hub/Auth.java
+@@ -84,0 +85,7 @@ class Auth {
++  // The default MVC validation warning includes the rejected field value.
++  @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
++  @ResponseStatus(BAD_REQUEST)
++  Map<String, Object> invalidCredentials() {
++    return Map.of("status", 400, "error", "Bad Request");
++  }
++
+diff --git a/services/learning-service/src/test/java/hub/AuthTest.java b/services/learning-service/src/test/java/hub/AuthTest.java
+index 89323b9..949fffc 100644
+--- a/services/learning-service/src/test/java/hub/AuthTest.java
++++ b/services/learning-service/src/test/java/hub/AuthTest.java
+@@ -8,0 +9,10 @@ class AuthTest extends HttpTestBase {
++  @Test
++  @org.junit.jupiter.api.extension.ExtendWith(
++      org.springframework.boot.test.system.OutputCaptureExtension.class)
++  void invalidPasswordStaysOutOfLogs(org.springframework.boot.test.system.CapturedOutput logs)
++      throws Exception {
++    for (var action : java.util.List.of("register", "login"))
++      auth(action, unique("User"), "[TEST_INPUT]", 400);
++    assertFalse(logs.getAll().contains("[TEST_INPUT]"));
++  }
++

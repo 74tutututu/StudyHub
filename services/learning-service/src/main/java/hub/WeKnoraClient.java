@@ -21,10 +21,14 @@ class WeKnoraClient {
   final JdbcTemplate db;
   final Environment env;
   final RestClient api;
+  final int parseTimeoutSeconds;
 
   WeKnoraClient(JdbcTemplate db, Environment e) {
     this.db = db;
     env = e;
+    parseTimeoutSeconds = e.getProperty("WEKNORA_PARSE_TIMEOUT_SECONDS", Integer.class, 600);
+    if (parseTimeoutSeconds < 1)
+      throw new IllegalArgumentException("WEKNORA_PARSE_TIMEOUT_SECONDS must be positive");
     var f = new SimpleClientHttpRequestFactory();
     f.setConnectTimeout(Duration.ofSeconds(4));
     f.setReadTimeout(Duration.ofSeconds(30));
@@ -101,7 +105,21 @@ class WeKnoraClient {
                   .body(form)
                   .retrieve()
                   .body(JsonNode.class));
-      db.update("update notes set remote_id=? where id=?", remote, id);
+    }
+    // Persist once, including legacy uploads. Polls and restarts must not reset the clock.
+    if (n.get("parse_deadline") == null) {
+      db.update(
+          "update notes set remote_id=?, parse_deadline=now()+? * interval '1 second' where id=?"
+              + " and parse_deadline is null",
+          remote,
+          parseTimeoutSeconds,
+          id);
+    } else if (db.update(
+            "update notes set state='FAILED' where id=? and parse_deadline<=now() and state in"
+                + " ('PENDING','QUEUED')",
+            id)
+        > 0) {
+      return;
     }
     String status =
         api.get()
@@ -117,7 +135,13 @@ class WeKnoraClient {
           case "failed" -> "FAILED";
           default -> "PENDING";
         };
-    db.update("update notes set state=?,due=now()+interval '5 seconds' where id=?", state, id);
+    db.update(
+        """
+        update notes set state=case when parse_deadline<=now() then 'FAILED' else ? end,
+        due=least(parse_deadline,now()+interval '5 seconds') where id=?
+        """,
+        state,
+        id);
   }
 
   synchronized void delete(long course, long note, long user, long owner) {
