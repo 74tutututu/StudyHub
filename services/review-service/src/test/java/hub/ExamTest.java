@@ -131,6 +131,50 @@ class ExamTest {
   }
 
   @Test
+  void ambiguousStemsAreSkippedEvenWhenAlternativesAreOutsideModelInput() {
+    var facts = new LinkedHashMap<String, Source>();
+    var keys = json.createArrayNode();
+    var lines = new ArrayList<String>();
+    String ambiguous = "Alpha belongs to this course.";
+    lines.add(ambiguous);
+    for (String word : note.text().split(" ")) {
+      keys.add(word);
+      String line = word + " is used for task " + facts.size() + ".";
+      lines.add(line);
+      facts.put(line, new Source(note.title(), line, 17));
+      String alternative = word + " belongs to this course.";
+      facts.put(alternative, new Source("other.pdf", alternative, 18));
+    }
+    var paper = Tutor.buildPaper("test", lines, facts, keys);
+    assertEquals(5, paper.size());
+    for (var q : paper) {
+      String stem = q.question().split(" · ")[1];
+      assertFalse(stem.contains("belongs to this course"));
+      var supported = q.options().stream()
+          .filter(option -> facts.containsKey(stem.replace("____", option))).toList();
+      assertEquals(List.of(q.options().get(q.correctAnswer())), supported);
+    }
+    assertThrows(IllegalArgumentException.class,
+        () -> Tutor.buildPaper("test", lines.subList(0, 5), facts, keys));
+  }
+
+  @Test
+  void oneAlternativeInAnotherPassageIsNeverOffered() {
+    var facts = new LinkedHashMap<String, Source>();
+    var keys = json.createArrayNode();
+    for (String word : note.text().split(" ")) {
+      keys.add(word);
+      String line = word + " is used for task " + facts.size() + ".";
+      facts.put(line, new Source(note.title(), line, 17));
+    }
+    var lines = List.copyOf(facts.keySet());
+    facts.put("Additional supporting context.",
+        new Source("extra.pdf", "Additional supporting context. BRAVO is used\nfor task 0.", 18));
+    var paper = Tutor.buildPaper("test", lines, facts, keys);
+    assertEquals(Set.of("Alpha", "Charlie", "Delta", "Echo"), Set.copyOf(paper.get(0).options()));
+  }
+
+  @Test
   void correctOptionsRestoreFiveDifferentOriginalSentences() {
     var facts = new LinkedHashMap<String, Source>();
     var keys = json.createArrayNode();
