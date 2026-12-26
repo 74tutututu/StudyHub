@@ -1,7 +1,7 @@
-# StudyHub scheduled deployment · Phase 4.5
+# StudyHub scheduled deployment · Phase 4.6
 
-Windows Task Scheduler invokes the Windows PowerShell launcher every five minutes.
-The launcher runs the WSL Python scheduler in the current user's Ubuntu
+Windows Task Scheduler invokes a Windows GUI-subsystem executable every five minutes.
+The executable starts Windows PowerShell without a console. PowerShell launches Git and WSL with no console allocation. The WSL Python scheduler runs in the current user's Ubuntu
 distribution. The registered action always selects Preview. It uses absolute
 paths and requires neither an IDE nor an inbound deployment endpoint.
 
@@ -60,7 +60,25 @@ filesystem, owned by the WSL user with mode `0600`. Keep it out of the checkout
 and rotate it before expiry. A directly invoked scheduler also accepts the
 existing `STUDYHUB_ACTIONS_TOKEN` environment variable.
 
-From Windows PowerShell, use the scripts below. The optional
+Use Windows PowerShell 5.1 and the scripts below. The installer compiles
+SilentPreview.cs with the Windows .NET Framework compiler into
+scripts/.silent-preview/. Keep this folder and the checkout under trusted
+ownership. The task runs as the current interactive user at limited
+privilege. The launcher passes RemoteSigned to its own PowerShell process.
+
+The installer rejects an existing Phase 4.4/4.5 action. For an authorized
+migration, export its task definition, wait for it to stop, then uninstall
+before registering the silent task. When the legacy task points to a different
+checkout, pass -LegacyScriptDirectory with that checkout's trusted scripts
+directory. Legacy migration applies only to the formal task. Before removing
+either task, the uninstaller verifies the task name and path, the current user
+SID and interactive limited principal, and the exact Preview executable,
+arguments and working directory. A matching disabled task can be removed.
+To restore the previous registration,
+uninstall the silent task and import the saved definition with its original
+enabled state from Task Scheduler.
+
+The optional
 `-UseGitCredentialManager` switch uses the account's existing GitHub credential
 non-interactively. It passes the credential in the child process environment for
 that invocation. The task definition, scheduler log and Compose environment do
@@ -80,7 +98,8 @@ registrar checks the executable, full Preview arguments, working directory,
 current user, interactive limited principal, five-minute trigger and `IgnoreNew`
 before accepting the existing task. Configurations that differ are rejected.
 To change paths or registration options, wait for the current invocation to
-finish, uninstall and register again. The task starts in about one minute and
+finish, uninstall and register again. A GUID passed with -TestId creates an independent task. Use the same GUID for
+installation, validation and removal. The task starts in about one minute and
 repeats at five-minute intervals.
 To run a separate read-only Preview from Ubuntu, omit all mode flags.
 
@@ -97,6 +116,14 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$scripts\unregist
 ```
 
 ## Logs and exits
+
+The launcher propagates nonzero Windows or WSL exit codes to Task Scheduler.
+A zero WSL exit requires a valid structured Preview success result. Missing
+or conflicting results return a nonzero code and log a fixed event. The runner
+forwards only a validated scheduler record and discards raw child diagnostics.
+When WSL cannot start or the runner receives no structured Preview output, it
+records a fixed event and exit code in %LOCALAPPDATA%\StudyHub\preview-launcher.log.
+The launcher log rotates at 256 KiB with one backup.
 
 Ubuntu stores the log at `~/.local/state/studyhub/scheduler/scheduler.log`.
 It rotates at 256 KiB and keeps three backups. Entries contain UTC time,
