@@ -1,0 +1,78 @@
+# Copy to .github/workflows/ only in an isolated test repository.
+name: Isolated digest artifact rerun
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  publish-fixture:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [web, learning, review]
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Fail learning on the first attempt and emit synthetic records
+        shell: bash
+        run: |
+          if [[ "$IMAGE" == learning && "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+            echo 'Intentional fixture failure before upload'
+            exit 1
+          fi
+          printf '{"name":"ghcr.io/74tutututu/studyhub/%s","sha":"%s","digest":"sha256:%064d","run_id":"%s","run_attempt":"%s"}\n' \
+            "$IMAGE" "$GITHUB_SHA" 1 "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/image.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digest-${{ matrix.image }}
+          path: ${{ runner.temp }}/image.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  manifest-fixture:
+    needs: publish-fixture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Select the artifacts from the whole run
+        id: digest-artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          ids=$(python3 .github/scripts/release_manifest.py --select-artifacts)
+          printf 'ids=%s\n' "$ids" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          artifact-ids: ${{ steps.digest-artifacts.outputs.ids }}
+          path: ${{ runner.temp }}/digests
+          merge-multiple: false
+          digest-mismatch: error
+      - name: Verify the failed-job rerun recovered both previous-attempt records
+        shell: bash
+        run: |
+          python3 .github/scripts/release_manifest.py
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "release-manifest.json"
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "2", "Re-run failed jobs exactly once"
+          assert manifest["run_id"] == os.environ["GITHUB_RUN_ID"]
+          assert manifest["release_sha"] == os.environ["GITHUB_SHA"]
+          attempts = {n: r["run_attempt"] for n, r in manifest["images"].items()}
+          assert attempts == {"web": "1", "learning": "2", "review": "1"}, attempts
+          print(attempts)
+          PY
