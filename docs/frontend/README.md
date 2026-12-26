@@ -1,5 +1,21 @@
 # A · 前端交付与联调记录
 
+[团队英文报告](StudyHub-Report.pdf) · [团队报告正文](team-report.md) · [离线彩排计时页](rehearse.html) · [五阶段 Git 证据](../ai4se/A-git/)
+
+## 12 月 26 日候选版本
+
+前端版本 `ccd7cd3`，录制用例 `544e69f`，截图及视频 `770c440`，站点验收用例 `70abe65`。本轮通过 Git 合并预检把 [B 的 Learning](https://github.com/74tutututu/StudyHub/commit/33d1279) 和 [C 的 Review 及检索](https://github.com/74tutututu/StudyHub/commit/25b5935) 放进独立测试目录，未改写协作者分支。Chrome 159.0.8154.113、Node 24.14.0、JDK 21、PostgreSQL 17，两个 Java 服务采用 offline 模式。
+
+| 范围 | 本轮观察 |
+| --- | --- |
+| 前端检查 | lint 和生产构建通过。3 项模拟接口测试、9 项模拟浏览器测试和 9 项真实后端浏览器测试全部通过 |
+| 代理 | Nginx 1.28.3 按 [D 的路由](https://github.com/74tutututu/StudyHub/blob/cf30b68/infrastructure/nginx/default.conf) 提供生产构建。静态目录改为本机 dist，容器 DNS 换为回环地址，代理端口 5173。首页和两个健康接口均返回 200，双服务均为 UP |
+| 站点检查 | 另以 site 模式对本机代理复测一次双账号主流程，核对 Review 的实际模式为 offline。此项复用主流程，未重复计入 21 项。见[测试站点步骤](../../frontend/README.md#已部署的测试站点) |
+| 演示 | [37 秒学生录屏](evidence/student.mp4)和 11 张截图已更新，包含[课程成员](evidence/members.png)和[复习建议](evidence/advice.png)。测试账号随机生成，邀请码已遮挡。Chrome 离线播放通过。计时页已检查两种模式、换人及保存，不代替线下彩排 |
+| 团队证据 | [B 的事务故障对照](https://github.com/74tutututu/StudyHub/blob/33d1279/docs/evidence/B09-results.md)、[C 的在线 HTTP 检查](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day24.md)与 [k6 对比](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day26.md)、[D 的镜像发布](https://github.com/74tutututu/StudyHub/actions/runs/51927383529)分别来自各自测试环境。发布提交 49e9fd9 与当前本地候选包不同 |
+
+本目录的 10 页报告供 B 和全员复核，5 页用户手册可独立分发。11 页英文演示文稿含讲者备注。下载后解压，直接打开 `rehearse.html`，保留同行的 PDF 和 evidence 文件夹。GitHub 上请通过源码下载使用。姓名、学号仍按约定留在私有副本中填写。
+
 [运行说明](../../frontend/README.md) · [前端报告与用户手册](StudyHub-Frontend.pdf) · [可编辑正文](report.md) · [演示录屏](evidence/student.mp4) · [英文 PPT](StudyHub.pptx) · [幻灯片 PDF](StudyHub-Slides.pdf) · [英文讲稿与彩排](defence.md) · [AI4SE 记录](../ai4se/03-frontend.md)
 
 ## 12 月 23 日复核与增量联调
@@ -14,7 +30,7 @@
 | [错题建议](../../frontend/tests/course.offline.spec.ts) | 学生在错题本获取引用本次 PDF 的离线建议，随后答对重练题。模拟服务另测建议请求超时和重试 |
 | [登录和切课](../../frontend/tests/preview.mock.spec.ts)与[试卷](../../frontend/tests/review.mock.spec.ts) | 损坏的会话可回到登录页。无效邀请码在弹窗内提示。取消切课后保留选项。无 ID、选项格式异常或提前给出答案的试卷不会展示 |
 
-`npm run lint`、`npm run build` 通过。模拟接口单测 3/3，Chrome 模拟用例 9/9，Chrome 真实离线服务用例 9/9。复现命令见[浏览器回归](../../frontend/README.md#浏览器回归)。在线模型和目标部署环境见下方待确认项。已有截图、录屏和答辩文件对应 12 月 21 日的主流程。
+`npm run lint`、`npm run build` 通过。模拟接口单测 3/3，Chrome 模拟用例 9/9，Chrome 真实离线服务用例 9/9。复现命令见[浏览器回归](../../frontend/README.md#浏览器回归)。[12 月 21 日原始证据](https://github.com/74tutututu/StudyHub/tree/7d770bb/docs/frontend)保留在 Git 历史中。
 
 ## 12 月 21 日实测环境与版本
 
@@ -45,4 +61,4 @@
 | --- | --- | --- |
 | 在线知识库与大模型 | A、B、C | 配置本地私有参数后改用 live。核对 PDF 文档归属、原文引用、五道题及无资料响应。离线测试不用于评价模型质量 |
 | 部署环境 | A、D | 在目标版本经 Nginx 跑双账号流程，记录镜像版本及服务状态。确认录屏可脱网播放 |
-| 答辩与提交 | 全员 | 在私有副本中填写实名和学号，合并 B 的完整报告及其他成员证据，完成两轮英文彩排与投影检查。以 Canvas 实际要求为准 |
+| 答辩与提交 | 全员 | B 复核汇总报告，在私有副本中填写实名和学号，完成两轮英文彩排与投影检查。以 Canvas 实际要求为准 |
