@@ -100,9 +100,16 @@ Write-Output 'PASS legacy migration accepts validated Disabled formal task with 
 $regressionErrors = @()
 $registration = Join-Path $PSScriptRoot 'register_scheduled_deploy.ps1'
 function Test-Path {
-    param([string]$LiteralPath, [string]$PathType)
-    if ($LiteralPath -cne $normal.Execute -or $PathType -ne 'Leaf') { throw 'Unexpected executable lookup' }
-    return $false
+    [CmdletBinding(DefaultParameterSetName = 'Path')]
+    param(
+        [Parameter(ParameterSetName = 'LiteralPath')][string[]]$LiteralPath,
+        [Parameter(ParameterSetName = 'Path', Position = 0)][string[]]$Path,
+        [Microsoft.PowerShell.Commands.TestPathType]$PathType
+    )
+    if ($LiteralPath.Count -eq 1 -and $LiteralPath[0] -ieq $normal.Execute -and $PathType -eq 'Leaf') {
+        return $false
+    }
+    Microsoft.PowerShell.Management\Test-Path @PSBoundParameters
 }
 function Register-ScheduledTask {
     throw 'Duplicate installation attempted to modify a task'
