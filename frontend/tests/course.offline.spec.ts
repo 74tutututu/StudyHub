@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const capture = process.env.STUDYHUB_CAPTURE === "1";
+const site = process.env.STUDYHUB_E2E === "site";
+const live = site && process.env.STUDYHUB_EXPECT_MODE === "live";
 const pause = (page: Page, ms = 1200) =>
   capture ? page.waitForTimeout(ms) : Promise.resolve();
 async function frame(page: Page, name: string) {
@@ -53,7 +55,17 @@ function button(page: Page, name: string) {
 
 test("two students share a PDF and a non-member is refused", async ({
   browser,
+  request,
 }) => {
+  if (site) {
+    for (const service of ["learning", "review"]) {
+      const health = await request.get("/health/" + service, {
+        maxRedirects: 0,
+      });
+      expect(health.status()).toBe(200);
+      expect((await health.json()).status).toBe("UP");
+    }
+  }
   const owner = await register(browser, "Lin");
   const outsider = await register(browser, "Guest");
   await button(owner, "创建课程").click();
@@ -63,6 +75,16 @@ test("two students share a PDF and a non-member is refused", async ({
   );
   await button(owner, "确认创建").click();
   const { id } = await (await created).json();
+  if (site) {
+    const stats = owner.waitForResponse((r) =>
+      r.url().endsWith("/review/" + id + "/stats"),
+    );
+    await button(owner, "学习统计").click();
+    expect((await (await stats).json()).mode).toBe(
+      process.env.STUDYHUB_EXPECT_MODE,
+    );
+    await button(owner, "共享笔记").click();
+  }
   const code = await owner.locator(".invite strong").innerText();
   const path = "/api/courses/" + id + "/notes";
   const upload = owner.waitForResponse(
@@ -74,7 +96,7 @@ test("two students share a PDF and a non-member is refused", async ({
   expect(saved.ok()).toBeTruthy();
   const { id: note } = await saved.json();
   await expect(owner.getByText("可检索", { exact: true })).toBeVisible({
-    timeout: 30000,
+    timeout: live ? 620000 : 30000,
   });
   await frame(owner, "upload");
   await owner.locator("input[type=file]").setInputFiles(file);
@@ -137,26 +159,41 @@ test("two students share a PDF and a non-member is refused", async ({
     await readFile(file),
   );
   await button(student, "课程问答").click();
-  await student.getByLabel("问题").fill("TCP");
+  await student
+    .getByLabel("问题")
+    .fill(live ? "How does TCP support reliable delivery?" : "TCP");
   await pause(student);
   await button(student, "提问").click();
-  await student.locator(".citation summary").first().click();
-  await expect(student.locator("blockquote").first()).toContainText(
-    "acknowledgements",
-  );
+  const source = student
+    .locator(".citation")
+    .filter({ hasText: "acknowledgements" })
+    .first();
+  await expect(source.locator("summary")).toContainText("network-notes.pdf");
+  await source.locator("summary").click();
+  await expect(source.locator("blockquote")).toContainText("acknowledgements");
+  if (live)
+    await expect(student.locator(".answer").first()).toContainText(
+      "acknowledgements",
+    );
   await frame(student, "citation");
-  await student.getByLabel("问题").fill("xyznoresult");
-  await button(student, "提问").click();
-  await expect(student.getByText("本次回答没有可核对的引用。")).toBeVisible();
+  if (!live) {
+    await student.getByLabel("问题").fill("xyznoresult");
+    await button(student, "提问").click();
+    await expect(student.getByText("本次回答没有可核对的引用。")).toBeVisible();
+  }
   await pause(student);
   await button(owner, "课程问答").click();
   await expect(owner.getByText("还没有提问记录")).toBeVisible();
   await button(student, "模拟考试").click();
-  await student.getByLabel("复习主题").fill("TCP");
+  await student
+    .getByLabel("复习主题")
+    .fill(live ? "TCP UDP DNS HTTP Routers" : "TCP");
   await pause(student);
   const generated = student.waitForResponse((r) => r.url().endsWith("/exams"));
   await button(student, "生成试卷").click();
-  const paper = await (await generated).json();
+  const generatedResponse = await generated;
+  expect(generatedResponse.status()).toBe(200);
+  const paper = await generatedResponse.json();
   expect(paper.questions).toHaveLength(5);
   for (const q of paper.questions) {
     expect(Object.keys(q).sort()).toEqual(["options", "question"]);
@@ -206,7 +243,10 @@ test("two students share a PDF and a non-member is refused", async ({
   await frame(student, "retry");
   await expect(button(student, "复习建议")).toBeVisible({ timeout: 3000 });
   await button(student, "复习建议").click();
-  await expect(student.getByText(/建议重读 network-notes.pdf/)).toBeVisible();
+  if (live)
+    await expect(student.locator(".advice")).toContainText(/复习建议\s*\S+/);
+  else
+    await expect(student.getByText(/建议重读 network-notes.pdf/)).toBeVisible();
   await frame(student, "advice");
   await button(student, "开始重练").click();
   await expect(groups).toHaveCount(1);

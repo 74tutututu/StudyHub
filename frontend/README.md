@@ -100,3 +100,15 @@ npx playwright show-report
 ```
 
 第二条命令可选，另需 Playwright 的 FFmpeg（可用 `npx playwright install ffmpeg` 安装）。截图与录屏位于 `test-results/demo/`。后续运行会清空该目录，先将所需材料复制到其他位置。录制模式会遮挡邀请码，分享前仍需检查账号、输入和失败日志。普通模式还检查跨标签保留选项。
+
+### 已部署的测试站点
+
+仅在允许创建三个测试账号、一门课程和一份 PDF 的独立测试站点运行。下面的地址指本机默认 Compose 端口。换用 D 提供的站点时只填写站点根地址，不附带凭据。浏览器会创建测试记录并保留在该站点。live 模式还会使用站点的知识库和模型服务。
+
+```sh
+STUDYHUB_E2E=site STUDYHUB_TEST_ORIGIN=http://localhost:8096 STUDYHUB_EXPECT_MODE=offline npm test
+```
+
+此模式只跑双账号主流程，包含第三账号权限检查，不启动 Vite。先确认 `/health/learning` 与 `/health/review` 为 UP。建课后检查 Review 的 `stats.mode`，与预期不符即停止。要测在线服务，将 `STUDYHUB_EXPECT_MODE` 改为 `live`，并请维护者确认 Learning 已配置真实 WeKnora。测试不会读取或上传本机的模型密钥。
+
+在线流程等待索引、查找 TCP 及 acknowledgements 原文、按讲义还原五题、交卷、请求建议并重练。若检索没有返回完整的五句材料，保留出题失败结果并检查索引或模型输出。测试不能代替对建议质量的人工判断。归档时记录实际运行版本及服务模式，避免公开账号、邀请码、令牌或原始请求日志。
