@@ -249,6 +249,38 @@ def protected(snap):
     return {n:v for n,v in snap.items() if n not in APPS}
 
 
+def has_baseline(data):
+    return (data['phase'] in ('success', 'restored', 'updating', 'recovering')
+            and data['current'] is not None and isinstance(data['protected'], dict)
+            and set(data['protected']) == DB | MON)
+
+
+def running_configuration(current):
+    snap = snapshot()
+    ensure(APPS <= snap.keys() and all(v['running'] for v in snap.values()), 'Existing stack unavailable')
+    base = read_base()
+    approved = configuration(base, current)
+    ensure(all(approved.hashes[n] == v['config'] for n, v in snap.items()), 'Running configuration drift')
+    return snap, base, approved
+
+
+def confirm_protected_baseline(data, snap, approved):
+    ensure(has_baseline(data) and protected(snap) == data['protected'], 'Protected resources differ from journal')
+    if data['phase'] == 'restored':
+        ensure(approved.fingerprint == data['rollback_fingerprint'] and approved.hashes == data['rollback_hashes'],
+               'Restored configuration differs from journal')
+
+
+def verify_running_baseline(data):
+    current = data['current']
+    snap, _, approved = running_configuration(current)
+    confirm_protected_baseline(data, snap, approved)
+    ensure(identities(snap) == image_ids(current), 'Running version differs from journal')
+    healthy()
+    ensure(snapshot() == snap, 'Stack changed during baseline verification')
+    confirm_configuration(approved, current)
+
+
 def prepare_switch(release, baseline, approved, before=None):
     ids = image_ids(release)
     snapshot_before_update = snapshot()
@@ -297,64 +329,68 @@ def recover(folder, data):
 
 def deploy(folder, apply):
     with locked(folder):
-        data = load(folder)
-        if data['phase'] == 'manual':
-            print('Manual intervention required. Review the deployment journal and reconcile the stack.')
-            return 1
-        if data['phase'] in ('updating', 'recovering'):
-            print('Recovery required', data['phase'])
-            if apply:
-                recover(folder, data)
-            return 1
+        return deploy_locked(folder, load(folder), apply)
 
-        snap = snapshot()
-        baseline = protected(snap)
-        current = data['current']
-        print('Current', current['sha'] if current else 'unrecorded', identities(snap))
-        ensure(APPS <= snap.keys() and all(v['running'] for v in snap.values()), 'Existing stack unavailable')
-        base = read_base()
-        rollback = configuration(base, current)
-        ensure(all(rollback.hashes[n] == v['config'] for n, v in snap.items()), 'Running configuration drift')
-        candidate = stage.verified_release()
-        if candidate is None:
-            return 3
-        ids = image_ids(candidate)
-        if current:
-            ensure(identities(snap) == image_ids(current), 'Running version differs from journal')
-        approved = configuration(base, candidate)
-        healthy()
-        print('Candidate', candidate['sha'], 'services', *stage.SERVICES, 'protected', *sorted(baseline))
-        print('Compose', *UP, *stage.SERVICES)
-        print('Check five HTTP endpoints and local image IDs. Recovery:',
-              current['sha'] if current else 'manual (first deployment)')
-        if current == candidate and identities(snap) == ids:
-            print('Already deployed')
-            return 0
-        if not apply:
-            return 0
 
-        ensure(stage.verified_release() == candidate, 'Candidate changed before apply')
-        confirm_configuration(approved, candidate)
-        prior = data.copy()
-        data.update(candidate=candidate, protected=baseline, rollback_hashes=rollback.hashes,
-                    rollback_fingerprint=rollback.fingerprint)
-        save(folder, data, 'updating')
-        try:
-            ids = prepare_switch(candidate, baseline, approved, before=snap)
-        except Exception:
-            # The final gate failed before Compose received any mutation command.
-            save(folder, prior, prior['phase'], prior['reason'])
-            raise
-        try:
-            switch(ids, baseline, approved)
-        except Exception as exc:
-            data['reason'] = ('health_timeout' if isinstance(exc, stage.Invalid)
-                              and str(exc) == 'Application health timeout' else 'activation_failed')
+def deploy_locked(folder, data, apply, *, expected=None):
+    """Run the controller while the caller holds the deployment state lock."""
+    if data['phase'] == 'manual':
+        print('Manual intervention required. Review the deployment journal and reconcile the stack.')
+        return 1
+    if data['phase'] in ('updating', 'recovering'):
+        print('Recovery required', data['phase'])
+        if apply:
             recover(folder, data)
-            raise stage.Invalid('Deployment failed; previous release restored') from None
-        data.update(previous=current, current=candidate)
-        save(folder, data, 'success')
+        return 1
+
+    current = data['current']
+    snap, base, rollback = running_configuration(current)
+    baseline = protected(snap)
+    print('Current', current['sha'] if current else 'unrecorded', identities(snap))
+    if expected is not None and apply:
+        confirm_protected_baseline(data, snap, rollback)
+    candidate = stage.verified_release()
+    if expected is not None:
+        ensure(candidate == expected, 'Release changed after scheduler caching')
+    if candidate is None:
+        return 3
+    ids = image_ids(candidate)
+    if current:
+        ensure(identities(snap) == image_ids(current), 'Running version differs from journal')
+    approved = configuration(base, candidate)
+    healthy()
+    print('Candidate', candidate['sha'], 'services', *stage.SERVICES, 'protected', *sorted(baseline))
+    print('Compose', *UP, *stage.SERVICES)
+    print('Check five HTTP endpoints and local image IDs. Recovery:',
+          current['sha'] if current else 'manual (first deployment)')
+    if current == candidate and identities(snap) == ids:
+        print('Already deployed')
         return 0
+    if not apply:
+        return 0
+
+    ensure(stage.verified_release() == candidate, 'Candidate changed before apply')
+    confirm_configuration(approved, candidate)
+    prior = data.copy()
+    data.update(candidate=candidate, protected=baseline, rollback_hashes=rollback.hashes,
+                rollback_fingerprint=rollback.fingerprint)
+    save(folder, data, 'updating')
+    try:
+        ids = prepare_switch(candidate, baseline, approved, before=snap)
+    except Exception:
+        # The final gate failed before Compose received any mutation command.
+        save(folder, prior, prior['phase'], prior['reason'])
+        raise
+    try:
+        switch(ids, baseline, approved)
+    except Exception as exc:
+        data['reason'] = ('health_timeout' if isinstance(exc, stage.Invalid)
+                          and str(exc) == 'Application health timeout' else 'activation_failed')
+        recover(folder, data)
+        raise stage.Invalid('Deployment failed; previous release restored') from None
+    data.update(previous=current, current=candidate)
+    save(folder, data, 'success')
+    return 0
 
 
 def main():

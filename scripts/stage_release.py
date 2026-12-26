@@ -1,5 +1,6 @@
 """StudyHub: verify the main release and optionally cache immutable images in WSL."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime
 import fcntl
 import hashlib
@@ -243,11 +244,12 @@ def stage(folder, pull):
     return 0
 
 
-def main():
-    args = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    args.add_argument('--pull', action='store_true', help='cache images and write an override only')
-    opts = args.parse_args()
-    folder = Path.home() / '.local/state/studyhub/releases'
+def state_directory():
+    return Path.home() / '.local/state/studyhub/releases'
+
+
+@contextmanager
+def locked(folder):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = folder.lstat()
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
@@ -258,6 +260,15 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Invalid('Staging already in progress') from None
+        yield
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    args.add_argument('--pull', action='store_true', help='cache images and write an override only')
+    opts = args.parse_args()
+    folder = state_directory()
+    with locked(folder):
         return stage(folder, opts.pull)
 
 

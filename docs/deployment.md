@@ -76,3 +76,11 @@ inspect services individually and follow the site's recovery procedure.
     python3 -B scripts/test_deploy_release.py -b
 
 The deployment tests use simulated Compose and image inspection, temporary private journals and HTTP response fixtures. Real release activation and real image rollback require a separate authorized environment.
+
+## Scheduled preview
+
+The Windows Task Scheduler and WSL entry point performs release verification,
+image caching and deployment Preview. The original controller handles the first
+authorized manual deployment. The scheduler permits unattended Apply only after
+that baseline has been recorded and verified. See [scheduled deployment](scheduled-deployment.md)
+for installation, logging and the conditions for enabling Apply.
