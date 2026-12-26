@@ -1,6 +1,6 @@
 # StudyHub demonstration and rehearsal
 
-Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The cover uses A, B, C and D. The private submission needs the four names and student IDs. The current screenshots and [37.6-second recording](evidence/student.mp4) show a local run with the Java services in offline mode. The invitation code is hidden.
+Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The private submission needs the four names and student IDs in place of A, B, C and D. The [37-second recording](evidence/student.mp4) shows a local Nginx run with the Java services in offline mode. The invitation code is hidden. Open the [rehearsal timer](rehearse.html) locally for the two practice rounds.
 
 ## Running order
 
@@ -8,8 +8,8 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 | --- | --- | --- | --- |
 | A | 0:00–4:00 | 1–4 | Join a course and inspect a citation. Explain the retry result. |
 | B | 4:00–8:30 | 5–6 | Check membership, show the worker and explain the database and queue transaction. |
-| C | 8:30–13:00 | 7–9 | Inspect the public paper, server grading and test evidence. Label the retrieval mode. |
-| D | 13:00–18:00 | 10–11 | Show PR checks and the verified deployment evidence available at rehearsal. |
+| C | 8:30–13:00 | 7–9 | Inspect the public paper, server grading and the local k6 comparison. Label the retrieval mode. |
+| D | 13:00–18:00 | 10–11 | Show the three PR checks, published manifest and local health checks. Identify any separate deployment evidence. |
 | Team | 18:00–20:00 | — | Reserve for speaker changes and technical delays. |
 
 ## A's four-minute script
@@ -46,6 +46,14 @@ Why does the dashboard still show 83 percent? The history includes all six attem
 
 One issue we found was that the offline generator could choose a word from a page footer. We revised the sample so every line contains course material. A third account also tried to access the course without joining. B will show where the services enforce that boundary.
 
+## Speaker handoffs and questions
+
+**B, slides 5 and 6.** Spend 90 seconds on the signed-in student who received HTTP 403. Spend two minutes on the note transaction and one minute on worker recovery. Open [B's rollback evidence](https://github.com/74tutututu/StudyHub/blob/33d1279/docs/evidence/B09-results.md) and compare the two rows with the same ID. The control produced one message. The forced rollback left one row and produced no message in the next second. Pass to C with “Now that a passage is ready, how do we turn it into a question we can check?”
+
+**C, slides 7 to 9.** Use 90 seconds for source selection, 90 seconds for grading and retries, and 90 seconds for the [k6 comparison](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day26.md). Explain that C tested the live services over HTTP separately from A's offline recording. Ask “Did every request get faster?” Throughput rose by 4.6% in this sample, but the 95th percentile rose by 0.04 ms. Then ask D how to track this on a running system.
+
+**D, slides 10 and 11.** Spend 90 seconds on [the checks](https://github.com/74tutututu/StudyHub/pull/20/checks) and two minutes on [the published manifest](https://github.com/74tutututu/StudyHub/actions/runs/51927383529). Use the final 90 seconds for health checks and monitoring. Explain why a successful publish does not establish the version on a host. If the dashboard is unavailable, describe the configured ten-second scrape interval and return to the recorded student workflow. Only claim a deployment or rollback with the corresponding host logs.
+
 ## Rehearsal and fallback
 
 These checks need the team in the room. Record the actual times and evidence when they happen.
@@ -53,7 +61,7 @@ These checks need the team in the room. Record the actual times and evidence whe
 - [ ] Run the full English presentation once with a timer. Keep the four speaking slots within 18 minutes.
 - [ ] Repeat with the network unavailable. Open the local PDF and play the MP4. Explain which steps the recording demonstrates. Ask each speaker a question.
 - [ ] Check the projector, two independent browser sessions, the sample handout, the service health pages and the retrieval mode. Avoid displaying credentials or a reusable invitation.
-- [ ] Confirm the final version with D, replace A–D privately, integrate B's final report and verify both PDFs and the submission archive against Canvas.
+- [ ] Confirm the running version with D, replace A–D privately, have B review the assembled English report and verify both PDFs and the submission archive against Canvas.
 
 **Why separate browser contexts?** They isolate session storage. A test that reused a login could accidentally prove only the owner's access.
 
