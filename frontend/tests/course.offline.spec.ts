@@ -125,6 +125,12 @@ test("two students share a PDF and a non-member is refused", async ({
   ).toBeVisible();
   await expect(student.locator(".invite")).toHaveCount(0);
   await frame(student, "shared");
+  if (capture) {
+    await button(student, "课程成员").click();
+    await expect(student.getByText("1 份可检索笔记")).toBeVisible();
+    await frame(student, "members");
+    await button(student, "关闭成员列表").click();
+  }
   const download = student.waitForEvent("download");
   await button(student, "下载 network-notes.pdf").click();
   expect(await readFile(await (await download).path())).toEqual(
@@ -201,6 +207,7 @@ test("two students share a PDF and a non-member is refused", async ({
   await expect(button(student, "复习建议")).toBeVisible({ timeout: 3000 });
   await button(student, "复习建议").click();
   await expect(student.getByText(/建议重读 network-notes.pdf/)).toBeVisible();
+  await frame(student, "advice");
   await button(student, "开始重练").click();
   await expect(groups).toHaveCount(1);
   await groups
