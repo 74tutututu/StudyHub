@@ -36,3 +36,11 @@ The follow-up request was to compare A's pending work with the other remote bran
 | Check member counts, reactions and deletion against B's implementation. | Use server counts, keep stars private to the account and confirm removals. See [members](../../frontend/tests/members.offline.spec.ts) and [notes](../../frontend/tests/notes.offline.spec.ts). |
 
 Manual follow-up for the team includes checking citations and advice from a configured live model and running the same course flow through the deployed proxy. The existing video and slide screenshots document the original offline run.
+
+## 26 December · Release candidate
+
+The follow-up requested completion of the remaining integration and presentation work. The team asked what D had supplied. Inspection found a Compose file, Nginx proxy configuration and a deployment controller tied to a specific WSL project. This machine lacked that project directory and the private live settings. A successful image publication establishes the identity of the images. It leaves the host version unconfirmed.
+
+Codex combined the Learning and Review changes without modifying the contributors' branches. The browser ran through a local Nginx instance with loopback upstreams. A new site test requires an explicit origin and expected mode. It refuses to substitute Vite for an unavailable deployment. A recorded three-account workflow at [770c440](https://github.com/74tutututu/StudyHub/commit/770c440) now includes the member list and advice. The new [report](../frontend/StudyHub-Report.pdf) distinguishes C's live HTTP evidence from A's local browser test.
+
+The original five change extracts use `git show --stat --patch --unified=0` with author metadata omitted. See [requirements](A-git/01-requirements-a107f00.txt), [design](A-git/02-design-ea1d86e.txt), [implementation](A-git/03-implementation-ce23e7b.txt), [testing](A-git/04-testing-b4a1d96.txt) and [delivery](A-git/05-delivery-9971c9b.txt). The delivery extract lists binary changes. The current images and recording reflect the later run. The four speakers must record their own rehearsal times and verify student details privately.
