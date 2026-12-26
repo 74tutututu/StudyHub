@@ -203,7 +203,7 @@ class Tutor {
     try {
       JsonNode keys = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
           .readTree(raw).path("terms");
-      return buildPaper(topic, lines, facts, keys);
+      return buildPaper(topic, lines, facts, keys, sources);
     } catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException ex) {
       throw new ResponseStatusException(BAD_GATEWAY, "模型未提供足够的有效考点，请更换主题或重试");
     }
@@ -212,7 +212,15 @@ class Tutor {
   // Only the server chooses the original sentence, answer position and supporting note.
   static List<Question> buildPaper(
       String topic, List<String> lines, Map<String, Source> facts, JsonNode keys) {
+    return buildPaper(topic, lines, facts, keys, facts.values());
+  }
+
+  private static List<Question> buildPaper(
+      String topic, List<String> lines, Map<String, Source> facts, JsonNode keys,
+      Collection<Source> sources) {
     if (!keys.isArray() || keys.size() > 32) throw new IllegalArgumentException();
+    // An alternative can be supported by a passage outside the model's 24 sentences.
+    var passages = sources.stream().map(Source::text).distinct().map(Tutor::normalize).toList();
     var pool = new ArrayList<String>();
     for (var key : keys) {
       if (!key.isTextual()) throw new IllegalArgumentException();
@@ -227,12 +235,14 @@ class Tutor {
     for (String line : lines) {
       for (String key : pool) {
         if (used.contains(key) || line.indexOf(key) != line.lastIndexOf(key) || !containsTerm(line, key)) continue;
+        String stem = line.replace(key, "____");
         var options = new ArrayList<String>();
         for (String other : pool) {
-          if (!line.contains(other) && !other.contains(key) && !key.contains(other)
-              && !sharesWord(other, key)) options.add(other);
+          if (line.contains(other) || other.contains(key) || key.contains(other)
+              || sharesWord(other, key)) continue;
+          String restored = normalize(stem.replace("____", other));
+          if (passages.stream().noneMatch(p -> p.contains(restored))) options.add(other);
         }
-        String stem = line.replace(key, "____");
         if (options.size() < 3 || !stems.add(stem)) continue;
         Collections.shuffle(options);
         options = new ArrayList<>(options.subList(0, 3));
@@ -246,6 +256,10 @@ class Tutor {
       if (paper.size() == 5) return paper;
     }
     throw new IllegalArgumentException();
+  }
+
+  private static String normalize(String text) {
+    return text.replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
   }
 
   private static boolean sharesWord(String a, String b) {
