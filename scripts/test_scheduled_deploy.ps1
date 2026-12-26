@@ -1,6 +1,6 @@
 # Check an existing Preview registration without replacing or triggering it.
 [CmdletBinding()]
-param([switch]$UseGitCredentialManager)
+param([switch]$UseGitCredentialManager, [guid]$TestId = [guid]::Empty)
 
 $ErrorActionPreference = 'Stop'
 foreach ($name in 'register_scheduled_deploy.ps1', 'run_scheduled_deploy.ps1', 'unregister_scheduled_deploy.ps1', 'scheduled_deploy_task.ps1') {
@@ -13,13 +13,14 @@ foreach ($name in 'register_scheduled_deploy.ps1', 'run_scheduled_deploy.ps1', '
 Write-Output 'PASS PowerShell syntax for registration, runner and removal'
 
 $name = 'StudyHub Deployment Preview'
+if ($TestId -ne [guid]::Empty) { $name += " Test $TestId" }
 $task = Get-ScheduledTask -TaskName $name -TaskPath '\'
-if ($task.Description -ne 'StudyHub Phase 4.4 WSL Preview scheduler') {
+if ($task.Description -ne 'StudyHub Phase 4.6 WSL Preview scheduler') {
     throw 'Expected an existing StudyHub Preview task.'
 }
 $before = Export-ScheduledTask -TaskName $name -TaskPath '\'
 $registration = Join-Path $PSScriptRoot 'register_scheduled_deploy.ps1'
-if ((& $registration -UseGitCredentialManager:$UseGitCredentialManager) -ne 'StudyHub Preview task is already registered.') {
+if ((& $registration -UseGitCredentialManager:$UseGitCredentialManager -TestId $TestId) -ne 'StudyHub Preview task is already registered.') {
     throw 'Duplicate registration did not take the existing-task path.'
 }
 $after = Export-ScheduledTask -TaskName $name -TaskPath '\'
@@ -37,7 +38,7 @@ Write-Output 'PASS five-minute Preview registration and overlap policy'
 # Mutate copies in memory only. Never register a modified definition.
 $cases = [ordered]@{
     executable = { param($t) $t.Actions.Exec.Command = 'C:\Other\powershell.exe' }
-    runner = { param($t) $t.Actions.Exec.Arguments = $t.Actions.Exec.Arguments.Replace('run_scheduled_deploy.ps1', 'other.ps1') }
+    extra_arg = { param($t) $t.Actions.Exec.Arguments += ' other.ps1' }
     scheduler = { param($t) $t.Actions.Exec.Arguments = $t.Actions.Exec.Arguments.Replace('/scheduled_deploy.py', '/other.py') }
     apply = { param($t) $t.Actions.Exec.Arguments += ' --apply' }
     extra_action = { param($t) [void]$t.Actions.AppendChild($t.Actions.Exec.CloneNode($true)) }
