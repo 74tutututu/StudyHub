@@ -38,7 +38,9 @@ class Tutor {
     this.json = json;
     var f = new SimpleClientHttpRequestFactory();
     f.setConnectTimeout(Duration.ofSeconds(5));
-    f.setReadTimeout(Duration.ofSeconds(60));
+    int timeout = e.getProperty("UPSTREAM_READ_TIMEOUT_MS", Integer.class, 60000);
+    if (timeout < 1) throw new IllegalArgumentException("UPSTREAM_READ_TIMEOUT_MS must be positive");
+    f.setReadTimeout(Duration.ofMillis(timeout));
     learning =
         RestClient.builder()
             .baseUrl(e.getProperty("LEARNING_URL", "http://localhost:8081") + "/api/courses")
@@ -203,7 +205,35 @@ class Tutor {
     try {
       JsonNode keys = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
           .readTree(raw).path("terms");
-      return buildPaper(topic, lines, facts, keys, sources);
+      if (!keys.isArray() || keys.isEmpty() || keys.size() > 32) throw new IllegalArgumentException();
+      for (var key : keys) if (!key.isTextual()) throw new IllegalArgumentException();
+      try {
+        return buildPaper(topic, lines, facts, keys, sources);
+      } catch (IllegalArgumentException insufficient) {
+        // Supplement sparse model selections only with repeated technical terms in these notes.
+        var counts = new LinkedHashMap<String, Integer>();
+        var pattern = Pattern.compile("\\b[A-Z][A-Za-z0-9-]{1,15}\\b|[\\p{IsHan}]{2,6}(?=[（：])");
+        for (var line : lines) {
+          var matcher = pattern.matcher(line);
+          var seen = new HashSet<String>();
+          while (matcher.find())
+            if (seen.add(matcher.group())) counts.merge(matcher.group(), 1, Integer::sum);
+        }
+        var expanded = json.createArrayNode();
+        for (var key : keys)
+          if (lines.stream().anyMatch(line -> line.contains(key.asText()))) expanded.add(key);
+        if (expanded.isEmpty()) throw insufficient;
+        var existing = new HashSet<String>();
+        expanded.forEach(key -> existing.add(key.asText()));
+        counts.entrySet().stream()
+            .filter(entry -> entry.getValue() > 1)
+            .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+            .map(Map.Entry::getKey)
+            .filter(word -> !existing.contains(word))
+            .limit(32 - expanded.size())
+            .forEach(expanded::add);
+        return buildPaper(topic, lines, facts, expanded, sources);
+      }
     } catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException ex) {
       throw new ResponseStatusException(BAD_GATEWAY, "模型未提供足够的有效考点，请更换主题或重试");
     }

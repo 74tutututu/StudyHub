@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyHub · Offline rehearsal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#162c37;font:17px/1.55 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:4vh 5%}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #bdceca;padding-bottom:18px}b,small{color:#22665a}small{font-size:13px;letter-spacing:.05em;font-weight:700}h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:24px 0 12px;letter-spacing:-.04em}article{background:white;border:1px solid #d4dedc;padding:clamp(16px,4vw,32px);border-radius:18px;margin:22px 0}h2{font-size:22px;line-height:1.35;margin:10px 0 20px}button,label{font:inherit;cursor:pointer;border-radius:10px;padding:11px 17px}button{background:#146351;border:0;color:white;font-weight:600}button:disabled{opacity:.45;cursor:default}label{display:block;border:1px solid #becfca;margin:9px 0}input{accent-color:#146351;margin-right:12px}label:has(:checked){background:#e2f3ec;border-color:#146351}details{background:#eff5f3;padding:12px;margin:12px 0;border-radius:8px}summary{cursor:pointer}footer{margin-top:22px}.plain{color:#275667;background:#e3ecef}p{margin:12px 0}button:focus-visible{outline:3px solid #dd9340}
+</style>
+<main><header><strong>StudyHub / Review</strong><small>OFFLINE · SIMULATED DATA</small></header>
+<h1>Starbridge Observatory</h1>
+<p>Practice with a fictional field guide. This standalone demo uses preset examples and scores answers in your browser.</p>
+<article id="panel" aria-live="polite"></article>
+<footer><button class="plain" onclick="home()">Restart</button><button class="plain" onclick="empty()">Empty course</button></footer></main>
+<script>
+const panel=document.getElementById('panel');
+const deck=[[["Thermometer","Anemometer","Blue logbook","Viewing deck"],1],[["Anemometer","Blue logbook","Thermometer","Viewing deck"],2],[["Blue logbook","Anemometer","Thermometer","Viewing deck"],0],[["Anemometer","Thermometer","Blue logbook","Viewing deck"],3],[["Anemometer","Polaris drive","Thermometer","Blue logbook"],1]];
+const facts=['The observer measures wind speed with an ____.','Before the night shift, the inspector calibrates the ____.','Daily rainfall is recorded in the ____.','During a thunderstorm, the safety officer closes the ____.','After handover, the supervisor backs up observations to the ____.'];
+const letters='ABCD';
+let items,pos,answers,attempts,correct;
+function home(){
+ attempts=correct=0;
+ panel.innerHTML='<small>01 / COURSE Q&A</small><h2>Which instrument measures wind speed?</h2><p>The observer uses an anemometer. [1]</p><details><summary>[1] Field guide · Station duties</summary>The observer measures wind speed with an anemometer.</details><footer><span>5 questions · 4 choices each</span><button onclick="start([0,1,2,3,4])">Start quiz</button></footer>';
+}
+function empty(){panel.innerHTML='<small>EMPTY COURSE</small><h2>No course notes available</h2><p>Upload a note before generating a quiz. There are no citations to show.</p><button onclick="home()">Return to the field guide</button>'}
+function start(ids){items=ids;pos=0;answers=[];render()}
+function render(){
+ const i=items[pos];
+ panel.innerHTML='<small>QUESTION '+(pos+1)+' / '+items.length+'</small><h2>'+facts[i]+'</h2>'+deck[i][0].map((s,n)=>'<label><input type="radio" name="choice" onchange="selectChoice('+n+')" '+(answers[pos]===n?'checked':'')+'>'+letters[n]+'. '+s+'</label>').join('')+'<footer><button class="plain" onclick="pos--;render()" '+(pos?'':'disabled')+'>Back</button><button id="next" onclick="advance()" '+(answers[pos]===undefined?'disabled':'')+'>'+(pos+1===items.length?'Submit':'Next')+'</button></footer>';
+}
+function selectChoice(n){answers[pos]=n;document.getElementById('next').disabled=false}
+function advance(){
+ if(answers[pos]===undefined)return;
+ if(pos+1<items.length){pos++;render();return}
+ const missed=items.filter((i,n)=>answers[n]!==deck[i][1]);
+ const score=items.length-missed.length;
+ attempts+=items.length;correct+=score;
+ panel.innerHTML='<small>ROUND RESULT</small><h2>'+score+' / '+items.length+' correct</h2><p>All attempts · '+correct+' / '+attempts+' correct</p>'+items.map((i,n)=>'<details '+(missed.includes(i)?'open':'')+'><summary>'+(missed.includes(i)?'Review':'Correct')+' · Question '+(i+1)+'</summary><p>Your choice · '+deck[i][0][answers[n]]+'</p><b>Field guide · '+facts[i].replace('____',deck[i][0][deck[i][1]].toLowerCase())+'</b></details>').join('')+(missed.length?'<button onclick="start(['+missed.join(',')+'])">Retry missed questions ('+missed.length+')</button>':'<b>No questions left to retry.</b>');
+}
+home()
+</script></html>
