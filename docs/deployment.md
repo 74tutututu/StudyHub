@@ -8,6 +8,8 @@ Run the controller in WSL using Python 3.10 or newer. Use Windows Git for the li
 
 Preview checks project labels, container identity, health of the databases and persistent mounts. With the monitor profile enabled, Prometheus and Grafana must both be running. Their named writable data volumes must be mounted at /prometheus and /var/lib/grafana. A missing service, wrong project label, foreign working directory or incorrect mount blocks deployment. The current image IDs are available even before the first managed release. The controller calls the Phase 4.1 reader, which verifies the latest main publish run, attempt, artifact and all three digest references. Exit 3 means the current main has no publish run.
 
+With a verified deployment baseline, Preview and Apply both compare the protected database and monitoring resources with the journal. Container or persistent mount changes block both modes. Preview remains available before the first managed deployment.
+
 The reader accepts both legacy and attempt-aware manifests. Both formats use the
 same deployment journal and digest-pinned Compose configuration. Upgrade the
 reader before consuming the producer's attempt-aware format. See [manifest attempt compatibility](release-staging.md#manifest-attempt-compatibility).

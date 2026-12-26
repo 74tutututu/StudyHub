@@ -195,6 +195,47 @@ class SchedulerTests(unittest.TestCase):
         self.switch.assert_not_called()
         self.assertEqual((deploy.STATE / 'deployment.json').read_bytes(), original)
 
+    def assert_new_candidate_rejects_protected_drift(self, service, field, value):
+        self.simulated_stack()
+        self.journal('success', dict(self.release, sha='b' * 40))
+        original = (deploy.STATE / 'deployment.json').read_bytes()
+        self.live[service][field] = value
+
+        for flags in (['--apply'], []):
+            with self.subTest(flags=flags):
+                code, event = self.run_cli(*flags)
+                self.assertEqual((code, event['event']), (1, 'controller_failed'))
+        self.switch.assert_not_called()
+        self.health.assert_not_called()
+        self.assertEqual((deploy.STATE / 'deployment.json').read_bytes(), original)
+
+    def test_new_candidate_rejects_database_container_replacement_in_both_modes(self):
+        self.assert_new_candidate_rejects_protected_drift(
+            'learning-db', 'id', 'replaced-database')
+
+    def test_new_candidate_rejects_monitor_container_replacement_in_both_modes(self):
+        self.assert_new_candidate_rejects_protected_drift(
+            'prometheus', 'id', 'replaced-monitor')
+
+    def test_new_candidate_rejects_persistent_mount_drift_in_both_modes(self):
+        self.live['review-db']['volumes'] = {'/var/lib/postgresql/data': 'original-volume'}
+        self.assert_new_candidate_rejects_protected_drift(
+            'review-db', 'volumes', {'/var/lib/postgresql/data': 'different-volume'})
+
+    def test_new_candidate_passes_preview_and_apply_with_unchanged_baseline(self):
+        self.simulated_stack()
+        self.journal('success', dict(self.release, sha='b' * 40))
+        original = (deploy.STATE / 'deployment.json').read_bytes()
+
+        code, event = self.run_cli()
+        self.assertEqual((code, event['event']), (0, 'preview_ok'))
+        self.switch.assert_not_called()
+        self.assertEqual((deploy.STATE / 'deployment.json').read_bytes(), original)
+
+        code, event = self.run_cli('--apply')
+        self.assertEqual((code, event['event']), (0, 'apply_ok'))
+        self.switch.assert_called_once()
+
     def test_release_cache_miss_verifies_all_three_before_controller(self):
         self.images.side_effect = subprocess.CalledProcessError(1, 'docker image inspect')
         controller = self.mock(deploy, 'deploy_locked', return_value=0)

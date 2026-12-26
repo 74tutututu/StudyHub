@@ -347,7 +347,7 @@ def deploy_locked(folder, data, apply, *, expected=None):
     snap, base, rollback = running_configuration(current)
     baseline = protected(snap)
     print('Current', current['sha'] if current else 'unrecorded', identities(snap))
-    if expected is not None and apply:
+    if has_baseline(data) or (expected is not None and apply):
         confirm_protected_baseline(data, snap, rollback)
     candidate = stage.verified_release()
     if expected is not None:
