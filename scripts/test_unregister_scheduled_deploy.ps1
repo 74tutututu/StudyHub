@@ -96,3 +96,64 @@ $uninstallFixture.Definition = New-StudyHubTaskFixture $formalName $legacyDescri
 & $uninstall -LegacyScriptDirectory $PSScriptRoot | Out-Null
 if ($uninstallFixture.Deletions -ne 2) { throw 'Disabled legacy task should be removable' }
 Write-Output 'PASS legacy migration accepts validated Disabled formal task with GCM'
+
+$regressionErrors = @()
+$registration = Join-Path $PSScriptRoot 'register_scheduled_deploy.ps1'
+function Test-Path {
+    param([string]$LiteralPath, [string]$PathType)
+    if ($LiteralPath -cne $normal.Execute -or $PathType -ne 'Leaf') { throw 'Unexpected executable lookup' }
+    return $false
+}
+function Register-ScheduledTask {
+    throw 'Duplicate installation attempted to modify a task'
+}
+
+$uninstallFixture.Task = [pscustomobject]@{TaskName=$testName; TaskPath='\'; Description=$newDescription; State='Ready'}
+$uninstallFixture.Definition = New-StudyHubTaskFixture $testName $newDescription $normal
+$uninstallFixture.Definition.Task.Settings.Enabled = 'true'
+$uninstallFixture.Definition.Task.Settings.InnerXml += '<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>'
+$triggers = $uninstallFixture.Definition.CreateElement('Triggers', $uninstallFixture.Definition.Task.NamespaceURI)
+$triggers.InnerXml = '<TimeTrigger><Repetition><Interval>PT5M</Interval></Repetition></TimeTrigger>'
+[void]$uninstallFixture.Definition.Task.AppendChild($triggers)
+try {
+    & $registration -TestId $id | Out-Null
+    $regressionErrors += 'Duplicate registration reported success with a missing EXE'
+} catch {
+    if ($_.Exception.Message -notlike '*Preview launcher is missing*') { throw }
+    Write-Output 'PASS duplicate registration rejects missing launcher without modifying the task'
+}
+
+$previousHash = 'B' * 64
+$previous = Get-StudyHubPreviewAction -ScriptDirectory $PSScriptRoot -ForRemoval -UseGitCredentialManager
+$previous.Execute = Join-Path (Split-Path $previous.Execute) "StudyHubPreview-$previousHash.exe"
+$uninstallFixture.Task.State = 'Disabled'
+$uninstallFixture.Definition = New-StudyHubTaskFixture $testName $newDescription $previous
+$uninstallFixture.Deletions = 0
+try {
+    & $uninstall -TestId $id -PreviousLauncherSourceHash $previousHash | Out-Null
+    if ($uninstallFixture.Deletions -ne 1) { throw 'Expected matching previous launcher to be removed' }
+    Write-Output 'PASS removal accepts the explicitly identified previous launcher with GCM'
+} catch {
+    $regressionErrors += "Previous launcher migration failed: $($_.Exception.Message)"
+}
+if ($regressionErrors.Count) { throw ($regressionErrors -join [Environment]::NewLine) }
+
+$previousMutations = [ordered]@{
+    directory = { param($xml) $xml.Task.Actions.Exec.Command = 'C:\Other\StudyHubPreview-' + $previousHash + '.exe' }
+    sid = $mutations.sid
+    arguments = $mutations.arguments
+    hash = { param($xml) $xml.Task.Actions.Exec.Command = $xml.Task.Actions.Exec.Command.Replace($previousHash, ('C' * 64)) }
+}
+foreach ($case in $previousMutations.GetEnumerator()) {
+    $uninstallFixture.Definition = New-StudyHubTaskFixture $testName $newDescription $previous
+    & $case.Value $uninstallFixture.Definition
+    $uninstallFixture.Deletions = 0
+    $refused = $false
+    try { & $uninstall -TestId $id -PreviousLauncherSourceHash $previousHash | Out-Null }
+    catch {
+        if ($_.Exception.Message -notlike '*Uninstallation refused.') { throw }
+        $refused = $true
+    }
+    if (!$refused -or $uninstallFixture.Deletions -ne 0) { throw "Previous launcher identity check failed: $($case.Key)" }
+    Write-Output "PASS previous launcher removal rejects mismatched $($case.Key)"
+}

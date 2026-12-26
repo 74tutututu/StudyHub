@@ -74,6 +74,15 @@ directory. Legacy migration applies only to the formal task. Before removing
 either task, the uninstaller verifies the task name and path, the current user
 SID and interactive limited principal, and the exact Preview executable,
 arguments and working directory. A matching disabled task can be removed.
+For a Phase 4.6 launcher update in the same checkout, record the SHA-256 of
+the old SilentPreview.cs with Get-FileHash before updating the source. Pass
+that digest to the uninstaller with -PreviousLauncherSourceHash, using the
+same -TestId for a temporary task. The uninstaller checks the specific old
+EXE path inside scripts/.silent-preview, along with the usual SID and Preview
+arguments. This works for a disabled task or a missing old EXE. Register
+again after removal to build the launcher for the current source. A duplicate
+registration with a missing EXE reports an error and leaves the task intact.
+
 To restore the previous registration,
 uninstall the silent task and import the saved definition with its original
 enabled state from Task Scheduler.

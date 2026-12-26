@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([guid]$TestId = [guid]::Empty, [string]$LegacyScriptDirectory)
+param(
+    [guid]$TestId = [guid]::Empty,
+    [string]$LegacyScriptDirectory,
+    [ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$PreviousLauncherSourceHash
+)
 
 $ErrorActionPreference = 'Stop'
 $taskName = 'StudyHub Deployment Preview'
@@ -33,6 +37,12 @@ if ($task.TaskName -cne $taskName -or $task.TaskPath -cne '\' -or
 $scriptDirectory = $PSScriptRoot
 if ($LegacyScriptDirectory) { $scriptDirectory = (Resolve-Path -LiteralPath $LegacyScriptDirectory).ProviderPath }
 $expected = Get-StudyHubPreviewAction -ScriptDirectory $scriptDirectory -ForRemoval -Legacy:$isLegacy
+if ($PreviousLauncherSourceHash) {
+    if ($isLegacy) {
+        throw 'PreviousLauncherSourceHash applies only to the silent launcher. Uninstallation refused.'
+    }
+    $expected.Execute = Join-Path (Split-Path $expected.Execute) "StudyHubPreview-$PreviousLauncherSourceHash.exe"
+}
 if (!(Test-StudyHubPreviewAction -Task $xmlTask -ExpectedAction $expected)) {
     $git = Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($git) {

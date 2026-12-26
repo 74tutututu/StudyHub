@@ -13,6 +13,9 @@ if ($existing) {
     if ($existing.Description -ne $description) { throw 'Another task already uses the StudyHub task name.' }
     $definition = [xml](Export-ScheduledTask -TaskName $taskName -TaskPath '\')
     Assert-StudyHubPreviewTask -Definition $definition -ExpectedAction $expected -UserSid $userSid
+    if (!(Test-Path -LiteralPath $expected.Execute -PathType Leaf)) {
+        throw 'The registered Preview launcher is missing. Uninstall the verified task and register it again from the trusted checkout.'
+    }
     Write-Output 'StudyHub Preview task is already registered.'
     return
 }
