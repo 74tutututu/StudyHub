@@ -1,47 +1,77 @@
-function Get-StudyHubPreviewAction {
-    param([string]$ScriptDirectory, [switch]$UseGitCredentialManager)
+function Get-StudyHubPreviewLinuxPath {
+    param([string]$ScriptDirectory, [switch]$RequireReadable)
 
     $wsl = Join-Path $env:SystemRoot 'System32/wsl.exe'
     $windowsScript = Join-Path $ScriptDirectory 'scheduled_deploy.py'
     $wslScript = & $wsl --distribution Ubuntu --exec /usr/bin/wslpath -a -u ($windowsScript -replace '\\', '/')
-    if ($LASTEXITCODE -ne 0 -or !$wslScript -or $wslScript -notmatch '^/[^"\r\n]+$') {
+    if ($LASTEXITCODE -ne 0 -or @($wslScript).Count -ne 1 -or $wslScript -notmatch '^/[^"\r\n]+$') {
         throw 'The scheduler path could not be resolved in the current user Ubuntu distribution.'
     }
-    & $wsl --distribution Ubuntu --exec /usr/bin/test -r $wslScript
-    if ($LASTEXITCODE -ne 0) { throw 'Ubuntu cannot read the scheduler script.' }
+    if ($RequireReadable) {
+        & $wsl --distribution Ubuntu --exec /usr/bin/test -r $wslScript
+        if ($LASTEXITCODE -ne 0) { throw 'Ubuntu cannot read the scheduler script.' }
+    }
+    return $wslScript
+}
 
-    $runner = Join-Path $ScriptDirectory 'run_scheduled_deploy.ps1'
-    $arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}" -SchedulerPath "{1}"' -f $runner, $wslScript
+function Get-StudyHubPreviewAction {
+    param([string]$ScriptDirectory, [switch]$UseGitCredentialManager, [switch]$ForRemoval, [switch]$Legacy)
+
+    $wslScript = Get-StudyHubPreviewLinuxPath -ScriptDirectory $ScriptDirectory -RequireReadable:(!$ForRemoval)
+    if ($Legacy) {
+        $launcher = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $runner = Join-Path $ScriptDirectory 'run_scheduled_deploy.ps1'
+        $arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}" -SchedulerPath "{1}"' -f $runner, $wslScript
+    } else {
+        $launcherFolder = Join-Path $ScriptDirectory '.silent-preview'
+        $hash = (Get-FileHash -LiteralPath (Join-Path $ScriptDirectory 'SilentPreview.cs')).Hash
+        $launcher = Join-Path $launcherFolder ("StudyHubPreview-$hash.exe")
+        $arguments = '"{0}"' -f $wslScript
+    }
     if ($UseGitCredentialManager) {
         $git = (Get-Command git.exe -CommandType Application).Source
-        $arguments += ' -GitPath "{0}"' -f $git
+        if ($Legacy) { $arguments += ' -GitPath' }
+        $arguments += ' "{0}"' -f $git
     }
     [pscustomobject]@{
-        Execute = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        Execute = $launcher
         Argument = $arguments
         WorkingDirectory = Split-Path $ScriptDirectory
     }
+}
+
+function Test-StudyHubPreviewAction {
+    param($Task, $ExpectedAction)
+
+    $actions = $Task.SelectNodes('*[local-name()="Actions"]/*')
+    return ($actions.Count -eq 1 -and $actions[0].LocalName -eq 'Exec' -and
+        $actions[0].Command -ieq $ExpectedAction.Execute -and
+        $actions[0].Arguments -ceq $ExpectedAction.Argument -and
+        $actions[0].WorkingDirectory -ieq $ExpectedAction.WorkingDirectory)
+}
+
+function Test-StudyHubPreviewPrincipal {
+    param($Task, [string]$UserSid)
+
+    $principals = $Task.SelectNodes('*[local-name()="Principals"]/*')
+    return ($principals.Count -eq 1 -and $principals[0].LocalName -eq 'Principal' -and
+        $principals[0].UserId -ceq $UserSid -and !$principals[0].GroupId -and
+        $principals[0].LogonType -ceq 'InteractiveToken' -and
+        (!$principals[0].RunLevel -or $principals[0].RunLevel -ceq 'LeastPrivilege') -and
+        $Task.Actions.GetAttribute('Context') -ceq $principals[0].GetAttribute('id'))
 }
 
 function Assert-StudyHubPreviewTask {
     param([xml]$Definition, $ExpectedAction, [string]$UserSid)
 
     $task = $Definition.Task
-    $actions = $task.SelectNodes('*[local-name()="Actions"]/*')
-    if ($actions.Count -ne 1 -or $actions[0].LocalName -ne 'Exec' -or
-        $actions[0].Command -ine $ExpectedAction.Execute -or
-        $actions[0].Arguments -cne $ExpectedAction.Argument -or
-        $actions[0].WorkingDirectory -ine $ExpectedAction.WorkingDirectory) {
+    if (!(Test-StudyHubPreviewAction -Task $task -ExpectedAction $ExpectedAction)) {
         throw 'Existing task action differs from the expected Preview command. Registration refused.'
     }
-
-    $principals = $task.SelectNodes('*[local-name()="Principals"]/*')
-    if ($principals.Count -ne 1 -or $principals[0].UserId -cne $UserSid -or $principals[0].GroupId -or
-        $principals[0].LogonType -ne 'InteractiveToken' -or
-        ($principals[0].RunLevel -and $principals[0].RunLevel -ne 'LeastPrivilege') -or
-        $task.Actions.GetAttribute('Context') -cne $principals[0].GetAttribute('id')) {
+    if (!(Test-StudyHubPreviewPrincipal -Task $task -UserSid $UserSid)) {
         throw 'Existing task principal differs from the expected Windows user. Registration refused.'
     }
+
 
     $triggers = $task.SelectNodes('*[local-name()="Triggers"]/*')
     if ($triggers.Count -ne 1 -or $triggers[0].LocalName -ne 'TimeTrigger' -or
