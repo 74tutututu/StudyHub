@@ -46,6 +46,21 @@ class ExamTest {
   }
 
   @Test
+  void latestAnswerClearsOnlyTheMatchingNoteAndAnswerRegardlessOfOptionOrder() {
+    var options = List.of("A", "B", "C", "D");
+    var first = new Question("____", options, 0, "a", "topic", note);
+    var second = new Question("____", options, 1, "b", "topic", note);
+    var other = new Question("____", options, 0, "a", "topic", new Source("b", "A", 18));
+    var retry = new Question("____", List.of("B", "A", "C", "D"), 1, "a", "topic", note);
+    var old = new Practice.Result(1, null, 0, new Question[]{first, second, other}, new int[]{3,3,3});
+    var missed = new Practice.Result(2, null, 0, new Question[]{retry}, new int[]{2});
+    var solved = new Practice.Result(3, null, 1, new Question[]{retry}, new int[]{1});
+    assertEquals(List.of(retry, second, other), Practice.wrong(List.of(missed, old)));
+    assertEquals(List.of(second, other), Practice.wrong(List.of(solved, missed, old)));
+    assertEquals(List.of(retry), Practice.wrong(List.of(missed, solved)));
+  }
+
+  @Test
   void onlyPublicFieldsBeforeSubmission() throws Exception {
     when(exams.save(any())).thenAnswer(call -> {
       Exam created = call.getArgument(0);

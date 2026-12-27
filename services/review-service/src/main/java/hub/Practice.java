@@ -133,37 +133,39 @@ class Practice {
     for (var answer : answers)
       if (!answer.isInt() || answer.intValue() < 0 || answer.intValue() > 3)
         throw new ResponseStatusException(BAD_REQUEST, "每题请选择一个选项，编号为 0 至 3 的整数");
-    exam.submitted = Instant.now();
+    // Match PostgreSQL timestamp precision so the response survives a database round trip.
+    exam.submitted = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
     exam.answers = json.writeValueAsString(answers);
     exams.save(exam);
-    return grade(exam);
+    return grade(new SubmittedExam(exam.id, exam.submitted, exam.questions, exam.answers));
   }
 
   record Result(long id, Instant submitted, int score, Question[] questions, int[] answers) {}
 
-  Result grade(Exam e) throws Exception {
-    Question[] qs = json.readValue(e.questions, Question[].class);
-    int[] answers = json.readValue(e.answers, int[].class);
+  Result grade(SubmittedExam e) throws Exception {
+    Question[] qs = json.readValue(e.questions(), Question[].class);
+    int[] answers = json.readValue(e.answers(), int[].class);
     int score = 0;
     for (int i = 0; i < qs.length; i++) if (answers[i] == qs[i].correctAnswer()) score++;
-    return new Result(e.id, e.submitted, score, qs, answers);
+    return new Result(e.id(), e.submitted(), score, qs, answers);
   }
 
   List<Result> results(long course, long user) throws Exception {
     var results = new ArrayList<Result>();
-    for (var e :
-        exams.findByCourseAndStudentAndSubmittedIsNotNullOrderBySubmittedDesc(course, user))
+    for (var e : exams.submitted(course, user))
       results.add(grade(e));
     return results;
   }
 
   static List<Question> wrong(List<Result> results) {
-    var seen = new HashSet<String>();
+    record Item(long note, String stem, String answer) {}
+    var seen = new HashSet<Item>();
     var wrong = new ArrayList<Question>();
     for (var r : results)
       for (int i = 0; i < r.questions.length; i++) {
         var q = r.questions[i];
-        if (seen.add(q.source().note() + "|" + q.question()) && q.correctAnswer() != r.answers[i])
+        var item = new Item(q.source().note(), q.question(), q.options().get(q.correctAnswer()));
+        if (seen.add(item) && q.correctAnswer() != r.answers[i])
           wrong.add(q);
       }
     return wrong;
