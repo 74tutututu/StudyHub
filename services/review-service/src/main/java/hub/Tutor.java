@@ -259,6 +259,12 @@ class Tutor {
           || pool.stream().anyMatch(word::equalsIgnoreCase)) continue;
       if (lines.stream().anyMatch(line -> containsTerm(line, word))) pool.add(word);
     }
+    return assemble(topic, lines, facts, pool, passages, false);
+  }
+
+  private static List<Question> assemble(
+      String topic, List<String> lines, Map<String, Source> facts, List<String> pool,
+      List<String> passages, boolean offline) {
     var paper = new ArrayList<Question>();
     var used = new HashSet<String>();
     var stems = new HashSet<String>();
@@ -273,13 +279,14 @@ class Tutor {
           String restored = normalize(stem.replace("____", other));
           if (passages.stream().noneMatch(p -> p.contains(restored))) options.add(other);
         }
-        if (options.size() < 3 || !stems.add(stem)) continue;
+        if (options.size() < 3 || !stems.add(normalize(stem))) continue;
         Collections.shuffle(options);
         options = new ArrayList<>(options.subList(0, 3));
         options.add(key);
         Collections.shuffle(options);
-        paper.add(new Question("根据讲义原文填空 · " + stem, options,
-            options.indexOf(key), "原文：" + line, topic, facts.get(line)));
+        String prefix = offline ? "根据原文填空 · " : "根据讲义原文填空 · ";
+        paper.add(new Question(prefix + stem, options,
+            options.indexOf(key), "原文：" + line, offline ? key : topic, facts.get(line)));
         used.add(key);
         break;
       }
@@ -302,34 +309,37 @@ class Tutor {
   }
 
   static List<Question> offline(List<Source> sources) {
-    var words = new LinkedHashMap<String, Source>();
+    var facts = new LinkedHashMap<String, Source>();
+    var seen = new HashSet<String>();
     var pattern = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{2,}|[\\p{IsHan}]{2,5}");
     for (var source : sources) {
-      var m = pattern.matcher(source.text());
-      while (m.find()) words.putIfAbsent(m.group(), source);
+      for (var part : source.text().split("\\R|(?<=[。！？])|(?<=\\.)\\s+")) {
+        String line = part.strip();
+        if (!line.isBlank() && !line.contains("____") && seen.add(normalize(line)))
+          facts.put(line, source);
+      }
     }
-    if (words.size() < 5)
-      throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "离线练习需要至少五个不同关键词，请补充笔记");
-    var out = new ArrayList<Question>();
-    var keys = new ArrayList<>(words.keySet());
-    Collections.shuffle(keys);
-    for (var key : keys.subList(0, 5)) {
-      var source = words.get(key);
-      var options = new ArrayList<>(keys);
-      options.remove(key);
-      Collections.shuffle(options);
-      options = new ArrayList<>(options.subList(0, 3));
-      options.add(key);
-      Collections.shuffle(options);
-      out.add(
-          new Question(
-              "根据原文填空 · " + source.text().replace(key, "____"),
-              options,
-              options.indexOf(key),
-              source.text(),
-              key,
-              source));
+    // A term visible in another sentence would give away the missing word.
+    var passages = sources.stream().map(Source::text).map(Tutor::normalize).toList();
+    var lines = List.copyOf(facts.keySet());
+    var normalized = lines.stream().map(Tutor::normalize).toList();
+    var keys = new LinkedHashSet<String>();
+    for (String line : lines) {
+      var matcher = pattern.matcher(line);
+      int added = 0;
+      while (added < 8 && matcher.find()) {
+        String word = matcher.group();
+        String lower = normalize(word);
+        if (normalized.stream().filter(s -> s.contains(lower)).limit(2).count() != 1) continue;
+        String sentence = normalize(line);
+        if (sentence.indexOf(lower) != sentence.lastIndexOf(lower)) continue;
+        if (keys.add(word)) added++;
+      }
     }
-    return out;
+    try {
+      return assemble("", lines, facts, List.copyOf(keys), passages, true);
+    } catch (IllegalArgumentException insufficient) {
+      throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "离线练习需要五条独立且有足够干扰项的原句，请补充笔记");
+    }
   }
 }
