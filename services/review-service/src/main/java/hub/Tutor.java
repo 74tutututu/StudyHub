@@ -181,7 +181,7 @@ class Tutor {
     if (model == null) return offline(sources);
     var facts = new LinkedHashMap<String, Source>();
     for (var source : sources) {
-      for (String part : source.text().split("(?<=[。！？])|\\R(?=\\s*[•【])|(?<=\\.)\\s+")) {
+      for (String part : source.text().split("(?<=[。！？])|\\R(?=\\s*[•【])|(?<=[.!?])\\s+")) {
         String fact = part.replaceAll("\\s+", " ").strip().replaceFirst("^•\\s*", "");
         if (fact.length() >= 12 && fact.length() <= 180 && !fact.contains("____")
             && fact.matches(".*[。！？.!?]$"))
@@ -295,8 +295,14 @@ class Tutor {
     throw new IllegalArgumentException();
   }
 
+  // Compare stems and restored sentences with the same rules, keeping the cited text intact.
+  // Keep internal dots in names, versions and addresses.
+  private static final Pattern SENTENCE_END =
+      Pattern.compile(" *(?:[。！？]+|[.!?]+(?= |$))+");
+
   private static String normalize(String text) {
-    return text.replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
+    String folded = text.replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
+    return SENTENCE_END.matcher(folded).replaceAll(" ").replaceAll(" +", " ").strip();
   }
 
   private static boolean sharesWord(String a, String b) {
@@ -313,7 +319,7 @@ class Tutor {
     var seen = new HashSet<String>();
     var pattern = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{2,}|[\\p{IsHan}]{2,5}");
     for (var source : sources) {
-      for (var part : source.text().split("\\R|(?<=[。！？])|(?<=\\.)\\s+")) {
+      for (var part : source.text().split("\\R|(?<=[。！？])|(?<=[.!?])\\s+")) {
         String line = part.strip();
         if (!line.isBlank() && !line.contains("____") && seen.add(normalize(line)))
           facts.put(line, source);

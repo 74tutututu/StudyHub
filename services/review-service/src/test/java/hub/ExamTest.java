@@ -202,6 +202,34 @@ class ExamTest {
   }
 
   @Test
+  void offlinePunctuationVariantsCannotMakeFiveQuestions() {
+    var lines = List.of("Alpha belongs here.", "Bravo belongs here!", "Charlie belongs here?",
+        "Delta belongs here！", "Echo belongs here。");
+    var separate = lines.stream().map(s -> new Source("demo", s, 17)).toList();
+    var together = List.of(new Source("demo", String.join(" ", lines), 17));
+    for (var sources : List.of(separate, together))
+      assertEquals(422, assertThrows(ResponseStatusException.class,
+          () -> Tutor.offline(sources)).getStatusCode().value());
+  }
+
+  @Test
+  void punctuationVariantsShareAStemEvenWithEnoughUnrelatedOptions() {
+    var lines = List.of("Alpha belongs here.", "Bravo belongs here？", "Charlie is third.",
+        "Delta is fourth.", "Echo is fifth.", "Foxtrot is sixth!");
+    var facts = new LinkedHashMap<String, Source>();
+    var keys = json.createArrayNode();
+    for (String line : lines) {
+      facts.put(line, new Source("notes", line, 17));
+      keys.add(line.split(" ")[0]);
+    }
+    var paper = Tutor.buildPaper("test", lines, facts, keys);
+    assertEquals(5, paper.size());
+    assertEquals(1, paper.stream().filter(q -> q.question().contains("belongs here")).count());
+    assertEquals("Foxtrot is sixth!", paper.get(4).source().text());
+    assertEquals("原文：Foxtrot is sixth!", paper.get(4).explanation());
+  }
+
+  @Test
   void ambiguousStemsAreSkippedEvenWhenAlternativesAreOutsideModelInput() {
     var facts = new LinkedHashMap<String, Source>();
     var keys = json.createArrayNode();
@@ -240,7 +268,7 @@ class ExamTest {
     }
     var lines = List.copyOf(facts.keySet());
     facts.put("Additional supporting context.",
-        new Source("extra.pdf", "Additional supporting context. BRAVO is used\nfor task 0.", 18));
+        new Source("extra.pdf", "Additional supporting context. BRAVO is used\nfor task 0 ！？Next.", 18));
     var paper = Tutor.buildPaper("test", lines, facts, keys);
     assertEquals(Set.of("Alpha", "Charlie", "Delta", "Echo"), Set.copyOf(paper.get(0).options()));
   }

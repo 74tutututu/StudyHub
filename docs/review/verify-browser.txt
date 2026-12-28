@@ -1,0 +1,11 @@
+Running 9 tests using 2 workers
+  ok 1 tests\access.offline.spec.ts:4:1 › revoked membership clears cached chat and notes on the next protected request (20.8s)
+  ok 3 tests\access.offline.spec.ts:28:1 › returning to a cached tab rechecks access for a removed student (2.8s)
+  ok 4 tests\members.offline.spec.ts:4:1 › owners can inspect ready uploads and confirm a removal (1.8s)
+  ok 5 tests\members.offline.spec.ts:30:1 › students may leave but cannot remove classmates (1.7s)
+  ok 2 tests\course.offline.spec.ts:56:1 › two students share a PDF and a non-member is refused (25.8s)
+  ok 7 tests\submit.offline.spec.ts:16:1 › a lost submit response recovers this paper from real grade history (1.2s)
+  ok 8 tests\submit.offline.spec.ts:44:1 › a duplicate submission loads only the matching record, even with a newer grade (1.9s)
+  ok 9 tests\submit.offline.spec.ts:80:1 › statistics opened during a submission refresh after grading (1.4s)
+  ok 6 tests\notes.offline.spec.ts:4:1 › note reactions persist per user and only owner or author can delete (6.4s)
+  9 passed (38.7s)
