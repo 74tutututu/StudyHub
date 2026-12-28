@@ -14,6 +14,62 @@ class CoursesTest extends HttpTestBase {
   }
 
   @Test
+  void onlyOwnerCanRenameAndTransferToAnotherMember() throws Exception {
+    var a = register("Alice");
+    var b = register("Bob");
+    var guest = register("Guest");
+    var c = course(a);
+    join(b, c);
+    String path = c.path();
+    for (var u : List.of(b, guest)) {
+      call(u, "PATCH", path, Map.of("title", "Other"), 403);
+      call(u, "PUT", path + "/owner", Map.of("student", b.id()), 403);
+      call(u, "DELETE", path, null, 403);
+    }
+    for (var title : List.of("   ", "x".repeat(101)))
+      call(a, "PATCH", path, Map.of("title", title), 400);
+    call(a, "PATCH", path, Map.of("title", "  Networks  "), 200);
+    assertEquals("Networks", call(b, "GET", COURSES, null, 200).at("/0/title").asText());
+    for (var invalid : List.of(a.id(), guest.id(), 0L))
+      call(a, "PUT", path + "/owner", Map.of("student", invalid), 400);
+    call(a, "PUT", path + "/owner", Map.of("student", b.id()), 200);
+    assertTrue(call(a, "GET", COURSES, null, 200).at("/0/code").isNull());
+    var row = call(b, "GET", COURSES, null, 200).required(0);
+    assertEquals(b.id(), row.required("owner").asLong());
+    String code = row.required("code").asText("");
+    assertFalse(code.isBlank());
+    assertNotEquals(c.code(), code);
+    call(guest, "POST", COURSES + "/join", Map.of("code", c.code()), 404);
+    join(guest, new Course(c.id(), code));
+    call(a, "DELETE", path, null, 403);
+    call(b, "DELETE", path + "/members/" + b.id(), null, 403);
+    call(a, "DELETE", path + "/members/" + a.id(), null, 200);
+    denied(a, c);
+    call(b, "PATCH", path, Map.of("title", "Lab"), 200);
+  }
+
+  @Test
+  void archiveRevokesEveryMemberAndInviteButRetainsNotes() throws Exception {
+    var a = register("Alice");
+    var b = register("Bob");
+    var c = course(a);
+    join(b, c);
+    long note = upload(b, c, "kept.txt", new byte[] {65}, 200).required("id").asLong();
+    call(a, "DELETE", c.path(), null, 200);
+    for (var u : List.of(a, b)) {
+      assertTrue(call(u, "GET", COURSES, null, 200).isEmpty());
+      denied(u, c);
+      call(u, "GET", c.path() + "/notes/" + note, null, 403);
+      call(u, "POST", COURSES + "/join", Map.of("code", c.code()), 404);
+    }
+    call(a, "DELETE", c.path(), null, 403);
+    assertEquals("QUEUED", db.queryForObject("select state from notes where id=?", String.class, note));
+    var other = course(a);
+    join(b, other);
+    call(b, "GET", other.path() + "/access", null, 200);
+  }
+
+  @Test
   void membershipIsCheckedOnEveryRequest() throws Exception {
     var alice = register("Alice");
     var bob = register("Bob");

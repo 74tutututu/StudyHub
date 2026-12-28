@@ -51,7 +51,8 @@ class WeKnoraClient {
   synchronized void process(long id) throws Exception {
     var rows =
         db.queryForList(
-            "select n.*,c.kb from notes n join courses c on c.id=n.course where n.id=? and state in"
+            "select n.*,c.kb from notes n join courses c on c.id=n.course"
+                + " where n.id=? and c.deleted_at is null and state in"
                 + " ('QUEUED','PENDING')",
             id);
     if (rows.isEmpty()) return;

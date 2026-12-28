@@ -43,7 +43,8 @@ class Worker {
     }
     for (long id :
         db.queryForList(
-            "select id from notes where state='PENDING' and due<=now() order by due limit 10",
+            "select n.id from notes n join courses c on c.id=n.course where c.deleted_at is null"
+                + " and n.state='PENDING' and n.due<=now() order by n.due limit 10",
             Long.class)) run(id);
   }
 

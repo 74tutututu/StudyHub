@@ -40,6 +40,9 @@ class OpenApiTest extends HttpTestBase {
                           assertTrue(op.required("responses").has("401"));
                         });
             });
+    assertTrue(paths.required(COURSES + "/{id}").has("patch"));
+    assertTrue(paths.required(COURSES + "/{id}").has("delete"));
+    assertTrue(paths.required(COURSES + "/{id}/owner").has("put"));
     var upload = paths.required(COURSES + "/{id}/notes").required("post");
     var form =
         upload

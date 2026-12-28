@@ -1,5 +1,6 @@
 create table if not exists users(id bigserial primary key, name text unique not null, hash text not null);
 create table if not exists courses(id bigserial primary key, title text not null, owner bigint references users, code text unique not null, kb text);
+alter table courses add column if not exists deleted_at timestamptz;
 create table if not exists members(course bigint references courses, student bigint references users, primary key(course,student));
 create index if not exists member_courses on members(student,course desc);
 create table if not exists notes(
