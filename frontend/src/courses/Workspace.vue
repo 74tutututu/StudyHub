@@ -11,6 +11,7 @@ import {
 import { ElMessage } from "element-plus";
 import { api, error, user, type Course } from "../api";
 import Books from "../Books.vue";
+import CourseSettings from "./CourseSettings.vue";
 import CourseMembers from "./CourseMembers.vue";
 import NoteList from "../notes/NoteList.vue";
 import CourseChat from "../review/CourseChat.vue";
@@ -31,8 +32,7 @@ let navigation = 0;
 async function selectTab(name: string) {
   const current = ++navigation;
   try {
-    if (props.course.owner !== user.value?.id)
-      await api("/api/courses/" + props.course.id + "/access");
+    await api("/api/courses/" + props.course.id + "/access");
     if (current === navigation) active.value = name;
   } catch (e) {
     if (current === navigation) error(e);
@@ -73,6 +73,7 @@ async function copy(code: string) {
           </button>
         </div>
         <CourseMembers :course="course" />
+        <CourseSettings v-if="course.owner === user?.id" :course="course" />
       </div>
       <Books />
     </div>

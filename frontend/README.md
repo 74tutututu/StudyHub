@@ -43,10 +43,11 @@ flowchart TD
 | 操作 | 请求 | 界面需要区分的结果 |
 | --- | --- | --- |
 | 注册、登录 | `POST /api/auth/{register,login}`，传 `name`、`password` | 取得 `id`、`name`、`token`。后续请求使用 Bearer 令牌 |
-| 选课、建课、加入 | `GET /api/courses?page=0`，`POST /api/courses` 或 `/api/courses/join` | 每页 50 条。按返回的 `id` 选课，仅创建者可见 `code` |
-| 成员与权限 | `GET /api/courses/{course}/members`、`GET /api/courses/{course}/access`、`DELETE /api/courses/{course}/members/{student}` | 成员列表按可检索笔记数统计。创建者可移除他人，普通成员可自行退出。切换功能前为普通成员复核权限 |
+| 选课、建课、加入 | `GET /api/courses?page=0`，`POST /api/courses` 或 `/api/courses/join` | 每页 50 条。按返回的 `id` 选课，仅所有者可见 `code` |
+| 课程管理 | `PATCH /api/courses/{course}` 传 `title`，`PUT /api/courses/{course}/owner` 传 `student`，`DELETE /api/courses/{course}` | 仅所有者可见。转让需确认，新所有者刷新页面查看新邀请码，原所有者可自行退出。删除需确认，全员失去访问权限，历史数据保留，页面不支持恢复。 |
+| 成员与权限 | `GET /api/courses/{course}/members`、`GET /api/courses/{course}/access`、`DELETE /api/courses/{course}/members/{student}` | 成员列表按可检索笔记数统计。所有者可移除他人，普通成员可自行退出。切换功能前为所有成员复核权限 |
 | 上传、查状态、下载 | `POST /api/courses/{course}/notes`，表单字段 `file`。GET 同路径或追加 `/{note}` | 上传返回 ID，列表给出处理状态。下载返回文件流 |
-| 点赞、收藏、删除 | `POST /api/courses/{course}/notes/{note}/{kind}?on=true`，`kind` 取 `like` 或 `star`，取消传 `false`。删除用 `DELETE /api/courses/{course}/notes/{note}` | 点赞数全课可见，收藏按账号区分。笔记作者和课程创建者可确认删除 |
+| 点赞、收藏、删除 | `POST /api/courses/{course}/notes/{note}/{kind}?on=true`，`kind` 取 `like` 或 `star`，取消传 `false`。删除用 `DELETE /api/courses/{course}/notes/{note}` | 点赞数全课可见，收藏按账号区分。笔记作者和课程所有者可确认删除 |
 | 引用问答 | `GET/POST /review/{course}/chat`，提问传 `{query}` | 按顺序核对 `sources` 中的 `note`、`title` 和 `text` |
 | 出题、交卷 | `POST /review/{course}/exams` 传 `{query}`，向 `/exams/{id}` 提交整数数组 | 交卷前只有题干与选项。选项从 0 起算，交卷后 `score` 是答对题数 |
 | 重练、统计 | `POST /review/{course}/retry` 和 `GET /review/{course}/stats` | 重练最多五题，按实际题数展示。答对后重新查询待练列表 |

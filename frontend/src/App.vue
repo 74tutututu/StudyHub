@@ -181,7 +181,7 @@ async function save() {
             required
             maxlength="100"
             :placeholder="
-              joining ? '输入课程创建者分享的邀请码' : '例如：计算机网络'
+              joining ? '输入课程所有者分享的邀请码' : '例如：计算机网络'
             "
           />
         </label>

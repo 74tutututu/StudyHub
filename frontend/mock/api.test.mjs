@@ -103,3 +103,32 @@ test("likes and stars belong to one member and deleted samples cannot be used fo
     422,
   );
 });
+
+test("transfer rotates the invite and only the new owner may archive", async () => {
+  const call = classroom();
+  const path = "courses/2";
+  const owner = "demo-owner";
+  const member = "demo-student";
+  const join = () => call("courses/join", member, { code: "net-2026" });
+  await join();
+  assert.equal((await call(path, member, undefined, "DELETE")).status, 403);
+  assert.equal(
+    (await call(path, owner, { title: " TCP " }, "PATCH")).status,
+    200,
+  );
+  assert.equal(
+    (await call(path + "/owner", owner, { student: 2 }, "PUT")).status,
+    200,
+  );
+  assert.equal((await join()).status, 404);
+  const [course] = await (await call("courses", member)).json();
+  assert.equal(course.title, "TCP");
+  assert.notEqual(course.code, "net-2026");
+  assert.equal((await call(path, owner, undefined, "DELETE")).status, 403);
+  assert.equal((await call(path, member, undefined, "DELETE")).status, 200);
+  assert.equal((await call(path + "/access", owner)).status, 403);
+  assert.equal(
+    (await call("courses/join", owner, { code: course.code })).status,
+    404,
+  );
+});

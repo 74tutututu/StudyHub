@@ -72,7 +72,7 @@ async function remove(member: Member) {
     <div class="member" v-for="member in members" :key="member.id">
       <div>
         <b>{{ member.name }}</b>
-        <span v-if="member.id === course.owner" class="count">创建者</span>
+        <span v-if="member.id === course.owner" class="count">所有者</span>
         <div class="hint">{{ member.uploads }} 份可检索笔记</div>
       </div>
       <button

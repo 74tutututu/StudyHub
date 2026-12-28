@@ -97,11 +97,12 @@ export async function api(
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
-    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)\//)?.[1];
+    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)(?:\/|$)/)?.[1];
     if (r.status === 403 && course) {
-      // A rejected deletion can also mean the caller is still a member but not the author.
-      if (method === "DELETE") await api("/api/courses/" + course + "/access");
-      else if (courses.value.some((c) => c.id === Number(course))) {
+      // A rejected management action does not necessarily revoke membership.
+      if (["DELETE", "PATCH", "PUT"].includes(method)) {
+        await api("/api/courses/" + course + "/access");
+      } else if (courses.value.some((c) => c.id === Number(course))) {
         forgetCourse(Number(course));
         ElMessage.warning("你已不在该课程中");
       }
@@ -113,7 +114,9 @@ export async function api(
       throw Error("用户名已存在");
     if (path.endsWith("/notes") && r.status === 409)
       throw Error("该课程已有同名文件");
-    if (method === "DELETE" && r.status === 409)
+    if (path.endsWith("/owner") && r.status === 400)
+      throw Error("该成员已不可选，请重新打开课程管理");
+    if (method === "DELETE" && r.status === 409 && path.includes("/notes/"))
       throw Error("笔记暂时无法删除，请稍后重试");
     throw new ApiError(
       r.status,
