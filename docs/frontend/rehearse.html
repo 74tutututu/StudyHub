@@ -25,7 +25,7 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <select id="round" aria-label="Practice round">
 <option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
 </select></header>
-<nav><a href="StudyHub-Slides.pdf" target="_blank">Slides</a><a href="StudyHub-Slides.pdf#page=13" target="_blank">Questions on slide 13</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">Slides</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE examples</a><a href="StudyHub-Slides.pdf#page=8" target="_blank">Architecture</a><a href="StudyHub-Slides.pdf#page=18" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
 <section>
 <div id="target"></div>
 <time id="clock">00:00</time>
@@ -46,10 +46,10 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 </main>
 <script>
 const slots=[
- ["A",240,"1–4","Show the shared PDF and verify a citation. Explain 5 correct answers out of 6.","Play the recording. Why does the screen show 83% when no mistakes remain?"],
- ["B",270,"5–6","Follow both API routes. Explain the five HTTP 403 responses and the upload transaction.","What happened to the file and the queue message after a forced rollback?"],
- ["C",270,"7–9","Check the UDP answer from the live test. Return to offline grading and explain the k6 results.","How could a model cite the lecture and still get UDP length wrong?"],
- ["D",300,"10–12","Show the blocked merge and deployment. Explain the isolated recovery drill and the low-load dashboard.","Why could a healthy rollback expose a deleted course? Use slide 13 after the talk."]
+ ["A",240,"1–7","Open with the course knowledge base and AI4SE. Show sharing, citation checks, retries and score recovery.","Why give each course a knowledge base? Which AI suggestion did you test? Play the student recording."],
+ ["B",270,"8–10","Trace both service routes and the membership key. Explain Swagger, JMS and JTA rollback.","What happened to the file and the queue message after a forced rollback?"],
+ ["C",270,"11–13","Check the live UDP answer. Explain the offline grading example and both k6 measurements.","How could a model cite the lecture and still get UDP length wrong?"],
+ ["D",300,"14–18","Show CI, the deployment, isolated recovery and the low-load dashboard. Close with the ten verified bonus items.","Why could a healthy rollback expose a deleted course? Use slide 18 to find the evidence."]
 ]
 const el=id=>document.getElementById(id)
 const fmt=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,"0")).join(":")

@@ -6,69 +6,83 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 | Speaker | Time | Slides | Demonstration |
 | --- | --- | --- | --- |
-| A | 0:00–4:00 | 1–4 | Join a course and inspect a citation. Explain the retry result. |
-| B | 4:00–8:30 | 5–6 | Trace both service routes. Compare a committed upload with a forced failure. |
-| C | 8:30–13:00 | 7–9 | Check the UDP answer against the lecture. Explain grading and the local k6 results. |
-| D | 13:00–18:00 | 10–12 | Explain the blocked merge, deployment, isolated recovery and low-load dashboard. |
-| Team | 18:00–20:00 | — | Reserve for speaker changes and technical delays. |
-| Questions | After the talk | 13 | Keep this page in reserve for questions about each member's test. |
+| A | 0:00–4:00 | 1–7 | Explain the course knowledge base and AI4SE. Show sharing, citation checks, retries and score recovery. |
+| B | 4:00–8:30 | 8–10 | Trace the two APIs, the membership check and the database and queue transaction. |
+| C | 8:30–13:00 | 11–13 | Check a live answer against the source, grade the offline example and compare the two k6 runs. |
+| D | 13:00–18:00 | 14–18 | Show a blocked merge, a deployment, a recovery drill and monitoring. Close with the ten verified items. |
+| Team | 18:00–20:00 | — | Allow for speaker changes and technical delays. Use slide 18 for questions. |
 
 ## A's four-minute script
 
-### 0:00–0:35 · The question
+### Slide 1, 0:00–0:15
 
-Two classmates are revising for a networking exam. Lin has a useful PDF. Chen wants to check a statement about TCP, try a short exam and focus on mistakes. They want to share the file and keep their results separate. We built StudyHub around that distinction. Today I will use the offline service, which searches the words in the PDF and generates fill-in-the-blank questions.
+Think about the night before an exam. You have a stack of PDFs and an AI answer that sounds right. Which page would you trust? We built StudyHub around that question.
 
-### 0:35–1:25 · Join the course
+### Slide 2, 0:15–1:00
 
-*Show the owner and student windows. Have a searchable copy of the [sample PDF](../../frontend/tests/fixtures/network-notes.pdf) ready.*
+StudyHub gives each course its own AI knowledge base. Students share lecture notes, but each student keeps a private question history, score and retry list. In live mode, WeKnora finds passages from the course. Students can open the source and decide whether the answer fits the lecture.
 
-On the left, Lin has created the course and uploaded the file. Notice the green status. Uploading can finish before the document is ready to search. The page checks the status while the worker processes the file.
+The idea of separating courses came up during an AI-assisted design discussion. We tested the access rule offline. We searched for “Java” in two courses. Each returned its own handout. After we removed the student from the first course, the second handout was still available.
 
-I will switch to Chen's browser and open the invitation dialog. If I use an invalid code, I can correct it here. Once Chen joins, the course appears in the list. We can see who uploaded the file and download it. Only Lin, the course owner, sees the invitation code in the header.
+### Slide 3, 1:00–1:35
 
-### 1:25–2:35 · Verify the answer
+AI also helped us build the software. We call that AI4SE. Codex helped me reproduce a case where a student submitted answers but never saw a score. I used a browser test to check the fix.
 
-*Enter TCP in the second tab. Expand the filename, then open the handout.*
+B checked a rollback after a message went out. C caught a model mixing up two protocols. D compared two ways to estimate response time. In each case, we needed a test or a source before we could trust the result.
 
-Here is Chen's question. The result links to the source file, and the first line of that file says that TCP uses acknowledgements to support reliable delivery. I can compare those words with the passage on the screen.
+### Slide 4, 1:35–2:15
 
-Now I will enter a term that the document does not contain. There is no passage for the application to cite. It tells us that the search found no matching material. Chen can try another keyword or add a better source. If I go back to Lin's browser, Chen's conversation does not appear there.
+*Use separate logins for Lin and Chen, or play the [37-second recording](evidence/student.mp4) while introducing them. Have the [sample PDF](../../frontend/tests/fixtures/network-notes.pdf) ready.*
 
-### 2:35–3:35 · Check the score
+I built the Vue workspace. Lin uploads a networking handout once. Chen joins with a course code, sees who shared it and downloads the same file. The status tells Chen when the document is ready to search. Our browser test even compared the downloaded bytes with the original PDF.
 
-*Switch to the [recorded paper](evidence/grade.png) or play the recording from the quiz onward.*
+### Slide 5, 2:15–2:45
 
-This paper has five questions. The browser sends the choices once all five have answers. On this attempt, Chen answered four correctly. We can expand the missed item and read the sentence that supports the correct answer. The retry contains only that question. After Chen answers it correctly, the retry list is empty.
+*Enter TCP and open the filename under the answer.*
 
-Why does the dashboard still show 83 percent? The history includes all six attempts. Five answers were correct. The retry changed the list of items to practise, while the first result stayed in the history.
+This is our offline demonstration. It searches the words in the PDF. The source tells us that TCP uses acknowledgements to support reliable delivery. Chen can check the exact wording. Lin can see the same file but cannot see Chen's questions. C will show the separate live model test.
 
-### 3:35–4:00 · Handoff
+### Slide 6, 2:45–3:15
 
-Three tests failed before anyone could submit answers. Our sample had only one sentence. We supplied five independent sentences and checked that we received a complete paper before testing submission. A third account also tried to open the course without joining. B will show how the services handled those requests.
+*Point to the 83% score and the empty retry list.*
+
+Chen got four questions right out of five. The retry contains just the missed question. One correct answer clears the list. Why does the score still say 83 percent? The dashboard keeps both attempts, so Chen now has five correct answers across six questions.
+
+### Slide 7, 3:15–4:00
+
+Here is the missing score I mentioned. The server had saved the answers when the browser lost the response. Showing the latest score could show the wrong exam. We now look up the exact exam ID. We made Playwright drop the reply and verified that Chen could recover the correct result even with a newer grade in the history.
+
+Our nine browser tests ran with both Java services offline. B and C ran separate backend suites. What happens if someone signs in but never joins the course? B will take us through that request.
 
 ## Speaker handoffs and questions
 
-### B, slides 5 and 6
+### B, slides 8 to 10
 
-- **4:00–5:30** Follow [B's service diagram](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage) from Nginx to each database. Explain why Review forwards a token to Learning. The third student received HTTP 403 on five requests.
-- **5:30–8:30** Spend two minutes on [the transaction test](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md) and one on indexing. The control produced one row and one message. A forced failure after the send preserved the original row. The consumer saw no new message in the next second. Ask C how students can check an answer once the file is ready.
+- **4:00–5:25** Trace [B's service diagram](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage) from Nginx to both PostgreSQL databases. Review forwards a token and course ID to Learning. The non-member received HTTP 403 on five protected requests.
+- **5:25–6:35** Point to the composite membership key. Compare [Swagger and access checks](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md). An anonymous request returned 401 and the member's request succeeded. In a separate removal test the old token still identified the user, but course access returned 403.
+- **6:35–8:30** Explain why Atomikos coordinates the file and JMS message. The control produced one row and one message. A forced exception after sending left only the original row, and no new message arrived within one second. The 33 ms worker test used a stub parser. Ask C what students can verify after indexing.
 
-### C, slides 7 to 9
+### C, slides 11 to 13
 
-- **8:30–10:00** Explain how an early answer contradicted page 9 of the networking lecture. The UDP length includes the header. In [C's separate live HTTP test](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day27.md), all three citations matched the source. WeKnora retrieved passages and the model selected lines.
-- **10:00–11:30** Return to the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png). The browser receives prompts and options. The key stays on the server until submission. Explain how the latest attempt determines the retry list.
-- **11:30–13:00** In [one local k6 comparison](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md), throughput rose by 4.6% and the 95th percentile rose by 0.04 ms. Ask D how the team checks a running system.
+- **8:30–10:05** Explain SE4AI through [C's live HTTP test](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day27.md). Page 9 of the lecture contradicts an earlier answer about UDP length. The server now checks the model's selection. All three citations matched the retrieved passages. An empty course returned 422 on quiz generation.
+- **10:05–11:35** Return to the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png). The server holds the key until submission. The latest attempt determines the retry list. In the separate live run, two simultaneous submissions produced one stored result.
+- **11:35–13:00** Compare the same workload in [two k6 runs](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md). Statistics throughput rose 4.6% and the 95th percentile rose 0.04 ms. Ask D how the team checks an actual release.
 
-### D, slides 10 to 12
+### D, slides 14 to 18
 
-- **13:00–14:35** Show the required Learning failure on [PR #30](https://github.com/74tutututu/StudyHub/pull/30). The review was also pending. Switch to the separate [release manifest](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/ghcr-release.png). On 27 December D verified three image digests and deployed `0951279`. Five HTTP checks passed.
-- **14:35–16:30** Time the [isolated recovery drill](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md#isolated-recovery-and-scheduling) from HTTP 503 until version `475f69d` recovered, about 99.9 seconds. In a separate compatibility test, three accounts regained access to a deleted course after a version change. Explain why a rollback target must understand the deletion flag.
-- **16:30–18:00** Read the [21 December dashboard](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/grafana.png). Both services were up at low load. If playing D's later monitoring clip, include its 19 seconds in this slot. Keep the two observation windows separate. Close with Lin and Chen, who share a handout and keep their scores private.
+- **13:00–13:55** Show the failed Learning job on [PR #30](https://github.com/74tutututu/StudyHub/pull/30). The review was also pending. The team closed the exercise without merging.
+- **13:55–15:10** Show the separate [release manifest](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/ghcr-release.png). The monitoring profile ran seven containers with five volumes. On 27 December D deployed `0951279` after digest and database restore checks. Five HTTP checks passed.
+- **15:10–16:25** The [isolated recovery drill](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md#isolated-recovery-and-scheduling) measured 99.9 seconds from HTTP 503 to confirmed recovery of `475f69d`. A separate version change exposed a deleted course to three accounts. Check how the earlier version handles stored data before using it for rollback.
+- **16:25–17:35** Read the [21 December dashboard](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/grafana.png). If using the 19-second monitoring clip, include it in this slot. The clip shows a later window. Keep the measurements separate.
+- **17:35–18:00** Point to the ten engineering items. Use the contributor and slide columns to answer follow-up questions. Close with the student benefit. Lin and Chen can share a handout, check a passage and practise independently.
 
-### Questions, slide 13
+### Questions on AI and testing
 
-Use the four examples on request. The [offline tests](README.md) covered nine cases in A's candidate. A separate build with course management included the same nine plus one extra case. C's [36 Review tests](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/verification.md) and the live HTTP exercise used separate test setups.
+**How did AI help the engineers?** The [design record](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/ai4se/02-design.md) captures the course knowledge base suggestion. [A's engineering log](../ai4se/03-frontend.md) links five stages of work to commits and shows how browser tests checked AI-assisted changes.
+
+**How did you check the AI inside the product?** C tested real retrieval and changed how the model selects evidence. A matching citation establishes that the words appeared in the retrieved text. The student still needs to judge whether that text answers the question.
+
+**Can we add the test counts together?** The [nine offline browser cases](README.md), [16 Learning baseline tests](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md) and [36 Review tests](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/verification.md) ran separately. The ten-case integration copy already includes the original nine browser cases.
 
 ## Rehearsal and fallback
 
