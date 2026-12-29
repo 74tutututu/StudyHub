@@ -14,7 +14,7 @@ The four images below come from the reviewed Phase 7.1/7.2 archive. Grafana is t
 
 ## Isolated recovery and scheduling
 
-- Phase 5.2 candidate `0951279` returned real HTTP 503 at 18:12:03.826 UTC+8. Confirmation of the restored `475f69d` baseline arrived at 18:13:43.730. The archived Journal recorded `restored / health_timeout`, and repeat Preview and Apply refused the failed candidate. [Rollback capture](evidence/rollback.png) · [Baseline publish](https://github.com/74tutututu/StudyHub/actions/runs/52086923977)
+- Phase 5.2 candidate `0951279` returned real HTTP 503 at 18:12:03.825 UTC+8, and recovery to baseline `475f69d` was confirmed at 18:13:43.729 UTC+8. Both display times use millisecond truncation, matching the UTC labels in the rollback capture. The original log timestamps were 18:12:03.825577 and 18:13:43.729994 UTC+8, yielding 99.904417 seconds (about 99.9 seconds). The archived Journal recorded `restored / health_timeout`, and repeat Preview and Apply refused the failed candidate. [Rollback capture](evidence/rollback.png) · [Baseline publish](https://github.com/74tutututu/StudyHub/actions/runs/52086923977)
 - Phase 5.3 used an independent WSL user timer. On 27 December the first tick completed `apply_ok` at 18:26:51 UTC+8, and the second returned `already_deployed` at 18:27:27. The engine already held image layers. The formal Windows Preview task was observed Disabled. [Scheduler PR #28](https://github.com/74tutututu/StudyHub/pull/28) · [Scheduler procedure](../scheduled-deployment.md)
 
 ## Observability

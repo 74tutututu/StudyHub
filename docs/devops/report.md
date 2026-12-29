@@ -29,7 +29,7 @@ Phase 7.2 ran two clean Learning builds at PR #11 HEAD, each passing 18 tests, a
 | Stage | Recorded decision or check |
 |---|---|
 | Requirements | Defined independent services, delivery responsibilities and CI/CD priorities. [Requirements record](../ai4se/01-requirements.md) |
-| Design & Planning | Selected GitHub-hosted CI with an outbound WSL release reader. The deployment-host choice is a retrospective summary. [Design record](../ai4se/02-design.md) |
+| Design & Planning | Selected GitHub-hosted CI with an outbound WSL release reader. The deployment-host choice is a retrospective summary. [Design record](../ai4se/02-design.md) · [WSL release staging](../release-staging.md) · [Deployment controller PR #24](https://github.com/74tutututu/StudyHub/pull/24) |
 | Implementation | Split PR checks from publishing and validated manifest provenance and image digests. [Publish workflow](../../.github/workflows/publish.yml) |
 | Testing & Review | Reproduced baseline drift before unifying Preview and Apply checks. Reproduced the soft-delete rollback risk with independent accounts and a persistent lab database. [Deployment record](../ai4se/04-deployment.md) |
 | Delivery | Archived the formal Apply, isolated rollback, timer and monitoring records with explicit scope. [Evidence index](evidence.md) |
