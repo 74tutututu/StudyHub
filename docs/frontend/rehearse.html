@@ -30,7 +30,7 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <section>
 <div id="target"></div>
 <time id="clock">00:00</time>
-<progress max="1200" value="0" aria-label="Total presentation time"></progress>
+<progress max="900" value="0" aria-label="Total presentation time"></progress>
 <h2 id="speaker"></h2>
 <p id="cue"></p>
 <div class="controls">
@@ -66,17 +66,17 @@ addEventListener('hashchange', showQuestions)
 showQuestions()
 </script>
 <details>
-<summary>Play the 37-second backup offline</summary>
+<summary>Slide 7 · Play the 37-second student recording</summary>
 <p>Recorded with local Java services and keyword search. The invitation code is hidden.</p>
 <video src="evidence/student.mp4" preload="metadata" controls playsinline></video>
 </details>
 </main>
 <script>
 const slots=[
- ["A",280,"1–8","Introduce the course library and the Vue workspace. Show course management, shared notes, citations, exams, retries and progress.","Show the course tabs and explain how the browser preserves answers."],
- ["B",225,"9–11","Use the architecture diagram to explain JWT, course membership, storage, JMS and JTA.","Follow an upload from the course page to the indexing worker."],
- ["C",225,"12–14","Follow a question through WeKnora and Review. Explain grading, the mistake list and statistics.","Explain how the same record produces a retry list and a cumulative score."],
- ["D",390,"15–21","Show GitHub Actions, GHCR, Compose, Nginx, rollback and Grafana. Cover AI oversight, code review, fixes and ten engineering highlights.","Explain how a rollback keeps the databases and why version compatibility matters."]
+ ["A",190,"1–8","Introduce the course library and the Vue workspace. Play the 37-second clip on slide 7 and return to slide 8 at 2:50.","Show the course tabs and explain how the browser preserves answers."],
+ ["B",220,"9–11","Use the architecture diagram to explain JWT, course membership, storage, JMS and JTA.","Follow an upload from the course page to the indexing worker."],
+ ["C",220,"12–14","Follow a question through WeKnora and Review. Explain grading, the mistake list and statistics.","Explain how the same record produces a retry list and a cumulative score."],
+ ["D",270,"15–21","Show GitHub Actions, GHCR, Compose, Nginx, rollback and Grafana. Play the 19-second clip on slide 18. At 13:10, cover AI oversight, peer review and the ten highlights.","Explain how a rollback keeps the databases and why version compatibility matters."]
 ]
 const el=id=>document.getElementById(id)
 const fmt=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,"0")).join(":")
@@ -86,11 +86,11 @@ function draw(){
  const total=current(),start=results.reduce((s,r)=>s+r,0),used=total-start
  const slot=slots[index]
  el("clock").textContent=fmt(total)
- el("clock").classList.toggle("late",total>=1200||!!slot&&used>slot[1])
+ el("clock").classList.toggle("late",total>=900||!!slot&&used>slot[1])
  document.querySelector("progress").value=total
- el("target").textContent="Talk 18:40  /  20:00 including transitions  /  Q&A follows"
+ el("target").textContent="15:00 including both clips  /  20:00 limit  /  Q&A follows"
  el("speaker").textContent=slot?slot[0]+"   ·   Slides "+slot[2]+"   ·   "+fmt(used)+" of "+fmt(slot[1]):"Round complete"
- el("cue").textContent=slot?slot[3+el("round").selectedIndex]:total>1200?"Over the 20-minute limit by "+fmt(total-1200):"Time remaining for transitions and delays: "+fmt(1200-total)
+ el("cue").textContent=slot?slot[3+el("round").selectedIndex]:total>900?"Over the 15-minute target by "+fmt(total-900):"Time left in the 15-minute plan: "+fmt(900-total)
  el("play").textContent=at===null?(elapsed?"Resume":"Start"):"Pause"
  el("play").disabled=!slot
  el("round").disabled=!!total||at!==null

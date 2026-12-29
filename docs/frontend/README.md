@@ -6,7 +6,7 @@
 
 [英文 PPT](StudyHub.pptx) · [英文 PDF](StudyHub-Slides.pdf) · [中文 PPT](StudyHub-zh-CN.pptx) · [中文 PDF](StudyHub-Slides-zh-CN.pdf) · [七道双语答辩题](rehearse.html#questions)
 
-两版各 21 页，分为 A、B、C、D 四节。按[英文讲稿](defence.md)安排 18 分 40 秒，另留 80 秒切换，20 分钟展示结束后再答问。公开版封面仅保留 A、B、C、D，姓名和学号仅放在私有提交版。
+两版各 21 页，分为 A、B、C、D 四节。按[英文讲稿](defence.md)安排 15 分钟，A 讲 3 分 10 秒，B 和 C 各讲 3 分 40 秒，D 讲 4 分 30 秒。第 7 页的 37 秒学生录屏和第 18 页的 19 秒监控录屏已计入。20 分钟上限内另留 5 分钟机动，展示结束后再答问。公开版封面仅保留 A、B、C、D，姓名和学号仅放在私有提交版。
 
 | 页码 | 分工和讲解重点 |
 | --- | --- |
