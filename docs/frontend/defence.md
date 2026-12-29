@@ -16,7 +16,7 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 ### Slide 1, 0:00–0:15
 
-We built StudyHub because sharing lecture notes is easy. Finding the passage you need and checking whether you understand it takes more work.
+Sharing lecture notes is easy. Finding the right passage and checking that you understand it takes more work. That’s where StudyHub helps.
 
 ### Slide 2, 0:15–0:50
 
@@ -48,7 +48,7 @@ I split the same study record into two views. The mistake list shows which quest
 
 ### Slide 7, 3:25–4:00
 
-What happens if the grading response never arrives? The server may already have saved it. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, students keep their selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
+The server can save a grade even if the browser never receives the reply. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, students keep their selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
 
 ## Speaker handoffs and questions
 
