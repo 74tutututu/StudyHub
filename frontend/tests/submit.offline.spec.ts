@@ -6,11 +6,13 @@ async function fillPaper(page: Page) {
   await page.getByLabel("复习主题").fill("TCP");
   const created = page.waitForResponse((r) => r.url().endsWith("/exams"));
   await button(page, "生成试卷").click();
+  const response = await created;
+  expect(response.status()).toBe(200);
   const rows = page.locator("fieldset");
   await expect(rows).toHaveCount(5);
   for (const row of await rows.all())
     await row.getByRole("radio").first().check();
-  return (await created).json();
+  return response.json();
 }
 
 test("a lost submit response recovers this paper from real grade history", async ({

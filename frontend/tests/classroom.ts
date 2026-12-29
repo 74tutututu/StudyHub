@@ -53,7 +53,13 @@ export async function classroom(request: APIRequestContext) {
         name: "transport.txt",
         mimeType: "text/plain",
         buffer: Buffer.from(
-          "TCP uses acknowledgements to support reliable delivery.",
+          [
+            "TCP uses acknowledgements to support reliable delivery.",
+            "UDP sends datagrams without a delivery guarantee.",
+            "DNS maps domain names to IP addresses.",
+            "HTTP defines requests and responses for web resources.",
+            "Routers forward packets between networks.",
+          ].join("\n"),
         ),
       },
     },
