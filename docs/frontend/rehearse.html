@@ -19,13 +19,14 @@ button:disabled{opacity:.55;cursor:default}
 progress{width:100%;height:18px;accent-color:#354edf}
 video{width:100%;background:#151b36;border-radius:10px;max-height:60vh}
 summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
+#questions{margin:1em 0}#questions p{margin:.35em 0 1em}details:target{scroll-margin-top:1em}
 </style>
 <main>
 <header><h1>StudyHub rehearsal</h1>
 <select id="round" aria-label="Practice round">
 <option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
 </select></header>
-<nav><a href="StudyHub-Slides.pdf" target="_blank">Slides</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE examples</a><a href="StudyHub-Slides.pdf#page=8" target="_blank">Architecture</a><a href="StudyHub-Slides.pdf#page=18" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE examples</a><a href="StudyHub-Slides.pdf#page=8" target="_blank">Architecture</a><a href="StudyHub-Slides.pdf#page=18" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
 <section>
 <div id="target"></div>
 <time id="clock">00:00</time>
@@ -38,6 +39,32 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <ol id="record"></ol>
 <button id="save" disabled>Save times</button>
 </section>
+<details id="questions">
+<summary>C · Seven practice questions / <span lang="zh-CN">七道双语答辩题</span></summary>
+<ol>
+  <li><strong>Can a correct citation still mislead a student?</strong> Yes. The passage may be irrelevant or omit part of the answer. Compare it with the question and the PDF. The UDP length example shows why.
+    <p lang="zh-CN"><strong>引用确有出处，为什么还可能误导学生？</strong> 引文可能偏题，也可能遗漏关键信息。需要结合问题回看 PDF。判断 UDP 长度是否包含首部就是一个例子。</p></li>
+  <li><strong>Why does Review ask Learning to check access?</strong> A token identifies the student. Learning checks their current course membership, which may have changed since login.
+    <p lang="zh-CN"><strong>为什么 Review 每次都要向 Learning 确认权限？</strong> 令牌能确认学生身份，但学生登录后可能被移出课程。Learning 负责核对当前成员资格。</p></li>
+  <li><strong>How do you handle simultaneous submissions?</strong> Review checks whether the exam is complete. A version field detects competing writes. The second request gets HTTP 409, and the browser can recover the result by exam ID.
+    <p lang="zh-CN"><strong>如何处理并发交卷？</strong> Review 会检查交卷状态，并通过版本字段检测并发写入。冲突请求收到 HTTP 409，浏览器可按试卷编号找回成绩。</p></li>
+  <li><strong>What happens if the model times out?</strong> The timeout test returned HTTP 502 and saved no answer. An empty course skips generation and returns 422 for a quiz. Offline mode requires an explicit choice.
+    <p lang="zh-CN"><strong>模型超时怎么办？</strong> 超时测试返回 HTTP 502，没有保存回答。空课程会跳过模型调用，出卷请求返回 422。离线模式需明确启用。</p></li>
+  <li><strong>What if two notes contain the same question?</strong> The retry list matches the note ID, question text and correct answer. Shuffling options leaves that identity intact.
+    <p lang="zh-CN"><strong>两份笔记出现相同题目，如何避免清错题？</strong> 重练列表同时核对笔记编号、题干和正确答案文本。即使打乱选项顺序，仍能识别同一道题。</p></li>
+  <li><strong>Was the entire demonstration live?</strong> The browser recording used offline Java services. A separate local HTTP run used WeKnora and Ollama. We did not test the deployed live site in that recording.
+    <p lang="zh-CN"><strong>整套演示都调用了真实模型吗？</strong> 学生录屏使用离线 Java 服务。另一次本机 HTTP 测试接入了 WeKnora 和 Ollama。录屏不能证明线上站点已经完成真实模型联调。</p></li>
+  <li><strong>What would you measure next?</strong> Vary the number of past exams, alternate the order of versions and compare the spread of throughput and P95 across repeated runs. Measure model latency separately.
+    <p lang="zh-CN"><strong>下一步会怎样测性能？</strong> 改变历史试卷数，交替测试两个版本，多次比较吞吐量和 P95 的波动范围。模型延迟需要单独测量。</p></li>
+</ol>
+</details>
+<script>
+function showQuestions() {
+  if (location.hash === '#questions') document.getElementById('questions').open = true
+}
+addEventListener('hashchange', showQuestions)
+showQuestions()
+</script>
 <details>
 <summary>Play the 37-second backup offline</summary>
 <p>Recorded with local Java services and keyword search. The invitation code is hidden.</p>
@@ -48,7 +75,7 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 const slots=[
  ["A",240,"1–7","Open with the course knowledge base and AI4SE. Show sharing, citation checks, retries and score recovery.","Why give each course a knowledge base? Which AI suggestion did you test? Play the student recording."],
  ["B",270,"8–10","Trace both service routes and the membership key. Explain Swagger, JMS and JTA rollback.","What happened to the file and the queue message after a forced rollback?"],
- ["C",270,"11–13","Check the live UDP answer. Explain the offline grading example and both k6 measurements.","How could a model cite the lecture and still get UDP length wrong?"],
+ ["C",270,"11–13","Check the UDP answer and summary filter. Explain the 200/409 result and compare both k6 runs.","How could a model cite the lecture and still get UDP length wrong?"],
  ["D",300,"14–18","Show CI, the deployment, isolated recovery and the low-load dashboard. Close with the ten verified bonus items.","Why could a healthy rollback expose a deleted course? Use slide 18 to find the evidence."]
 ]
 const el=id=>document.getElementById(id)

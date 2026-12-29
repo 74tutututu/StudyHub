@@ -1,6 +1,6 @@
 # StudyHub demonstration and rehearsal
 
-Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The private submission needs the four names and student IDs in place of A, B, C and D. The [37-second recording](evidence/student.mp4) shows a local Nginx run with the Java services in offline mode. The invitation code is hidden. Open the [rehearsal timer](rehearse.html) locally for the two practice rounds.
+Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The Chinese [slides with notes](StudyHub-zh-CN.pptx) and [PDF](StudyHub-Slides-zh-CN.pdf) follow the same page numbers. The private submission needs the four names and student IDs in place of A, B, C and D. The [37-second recording](evidence/student.mp4) shows a local Nginx run with the Java services in offline mode. The invitation code is hidden. Open the [rehearsal timer](rehearse.html) locally for the two practice rounds.
 
 ## Running order
 
@@ -64,9 +64,11 @@ Our nine browser tests ran with both Java services offline. B and C ran separate
 
 ### C, slides 11 to 13
 
-- **8:30–10:05** Explain SE4AI through [C's live HTTP test](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day27.md). Page 9 of the lecture contradicts an earlier answer about UDP length. The server now checks the model's selection. All three citations matched the retrieved passages. An empty course returned 422 on quiz generation.
-- **10:05–11:35** Return to the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png). The server holds the key until submission. The latest attempt determines the retry list. In the separate live run, two simultaneous submissions produced one stored result.
-- **11:35–13:00** Compare the same workload in [two k6 runs](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md). Statistics throughput rose 4.6% and the 95th percentile rose 0.04 ms. Ask D how the team checks an actual release.
+- **8:30–10:00** Ask whether UDP length includes the header. Page 9 says it does. In a separate search, one of five hits was a generated summary. PR #33 skips tagged summaries before deduplication. In [C's local WeKnora and Ollama retest](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md), all three quotes and five completed quiz sentences matched the single uploaded page. After deletion, the search returned no sources and quiz generation returned HTTP 422.
+- **10:00–11:30** Use the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png) to explain why one successful retry takes 4/5 to 5/6. Review keeps the key until submission. It identifies a retry by the note ID, question and correct answer text. In a separate concurrency test the version check let one submission succeed (200) and rejected the other (409). The database held one result.
+- **11:30–13:00** The [first k6 comparison](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md) measured 4.6% more requests per second and a 0.04 ms rise in P95. In the [single-page retest](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day26.md), throughput rose 0.6% and P95 fell 0.43 ms. Both measurements cover the statistics endpoint only. Ask D how the team tracks response times after deployment.
+
+Practice [seven questions in English and Chinese](rehearse.html#questions). Slides 11, 12 and 13 also include the answers in their speaker notes.
 
 ### D, slides 14 to 18
 
