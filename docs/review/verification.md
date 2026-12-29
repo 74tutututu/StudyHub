@@ -10,6 +10,18 @@
 | C · 服务端判分、错题与并发交卷 | [Practice](../../services/review-service/src/main/java/hub/Practice.java) 和 [Exam 的版本字段](../../services/review-service/src/main/java/hub/Review.java) | [三账号、两次并发提交、逐题核对及重练](day27.md) |
 | C · 统计查询 | [Exams 与 SubmittedExam](../../services/review-service/src/main/java/hub/Review.java) 和 [统计断言](stats.js) | [同一数据库轮换两版的两轮测试](day26.md) |
 
+### WeKnora 删除和检索回归
+
+本机隔离库中使用三个临时账号。课主上传一份新的 PDF 副本，等到 READY 后让同课成员下载并与上传字节比对。仅操作本轮新建的测试资料。
+
+| 操作 | 结果 |
+|---|---|
+| 普通成员和未加入者分别删除课主的笔记 | 均为 403。WeKnora 文档查询仍为 200，混合检索仍有 5 条命中 |
+| 课主删除，随后同课成员重新下载 | 删除 200，下载 404，笔记列表和课程检索为空，再次删除 404 |
+| 根据本轮数据库映射查验 WeKnora | 文档查询 404，同一检索请求中该文档命中数为 0 |
+
+执行 `mvn -B -ntp -f services/learning-service verify`，本机使用缓存加 `-o`。事务测试 1 项、[WeKnoraClientTest](../../services/learning-service/src/test/java/hub/WeKnoraClientTest.java) 6 项通过。新增测试覆盖远程删除失败时保留本地笔记、纯摘要和混合命中。修复后的 [PDF 对照](day27.md) 另行复测。
+
 ## 此前的离线联调背景
 
 下方记录从 `0951279` 开始，包含当时本地离线组题修改。该版本号只标识主线基准。
