@@ -13,6 +13,7 @@ import {
   api,
   user,
   courses,
+  coursePages,
   logout,
   error,
   messageOf,
@@ -50,11 +51,7 @@ async function refresh(id?: number) {
   failed.value = false;
   try {
     const rows: Course[] = [];
-    for (let page = 0; ; page++) {
-      const batch: Course[] = await api("/api/courses?page=" + page);
-      rows.push(...batch);
-      if (batch.length < 50) break;
-    }
+    for await (const batch of coursePages()) rows.push(...batch);
     courses.value = rows;
     selectedId.value = id;
   } catch (e) {
@@ -181,7 +178,7 @@ async function save() {
             required
             maxlength="100"
             :placeholder="
-              joining ? '输入课程创建者分享的邀请码' : '例如：计算机网络'
+              joining ? '输入课程所有者分享的邀请码' : '例如：计算机网络'
             "
           />
         </label>

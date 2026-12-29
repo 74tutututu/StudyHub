@@ -12,6 +12,32 @@ export const courses = ref<Course[]>([]);
 export function forgetCourse(id: number) {
   courses.value = courses.value.filter((course) => course.id !== id);
 }
+export async function* coursePages() {
+  for (let page = 0; ; page++) {
+    const batch: Course[] = await api("/api/courses?page=" + page);
+    yield batch;
+    if (batch.length < 50) return;
+  }
+}
+
+async function refreshCourseRole(id: number) {
+  const current = courses.value.find((course) => course.id === id);
+  if (!current) return;
+  // /access confirms membership only. Keep the workspace and its exam mounted.
+  await api("/api/courses/" + id + "/access");
+  for await (const batch of coursePages()) {
+    const latest = batch.find((course) => course.id === id);
+    if (!latest) continue;
+    if (!courses.value.includes(current)) return;
+    const lostOwnership =
+      current.owner === user.value?.id && latest.owner !== current.owner;
+    current.owner = latest.owner;
+    current.code = latest.owner === user.value?.id ? latest.code : null;
+    if (lostOwnership) ElMessage.warning("课程所有者已变更，你仍是课程成员");
+    return;
+  }
+}
+
 export type Note = {
   id: number;
   title: string;
@@ -97,11 +123,12 @@ export async function api(
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
-    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)\//)?.[1];
+    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)(?:\/|$)/)?.[1];
     if (r.status === 403 && course) {
-      // A rejected deletion can also mean the caller is still a member but not the author.
-      if (method === "DELETE") await api("/api/courses/" + course + "/access");
-      else if (courses.value.some((c) => c.id === Number(course))) {
+      // A rejected management action does not necessarily revoke membership.
+      if (["DELETE", "PATCH", "PUT"].includes(method)) {
+        await refreshCourseRole(Number(course));
+      } else if (courses.value.some((c) => c.id === Number(course))) {
         forgetCourse(Number(course));
         ElMessage.warning("你已不在该课程中");
       }
@@ -113,7 +140,9 @@ export async function api(
       throw Error("用户名已存在");
     if (path.endsWith("/notes") && r.status === 409)
       throw Error("该课程已有同名文件");
-    if (method === "DELETE" && r.status === 409)
+    if (path.endsWith("/owner") && r.status === 400)
+      throw Error("该成员已不可选，请重新打开课程管理");
+    if (method === "DELETE" && r.status === 409 && path.includes("/notes/"))
       throw Error("笔记暂时无法删除，请稍后重试");
     throw new ApiError(
       r.status,
