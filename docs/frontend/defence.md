@@ -7,10 +7,11 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 | Speaker | Time | Slides | Demonstration |
 | --- | --- | --- | --- |
 | A | 0:00–4:00 | 1–4 | Join a course and inspect a citation. Explain the retry result. |
-| B | 4:00–8:30 | 5–6 | Check membership, show the worker and explain the database and queue transaction. |
-| C | 8:30–13:00 | 7–9 | Inspect the public paper, server grading and the local k6 comparison. Label the retrieval mode. |
-| D | 13:00–18:00 | 10–11 | Show the three PR checks, published manifest and local health checks. Identify any separate deployment evidence. |
+| B | 4:00–8:30 | 5–6 | Trace both service routes. Compare a committed upload with a forced failure. |
+| C | 8:30–13:00 | 7–9 | Check the UDP answer against the lecture. Explain grading and the local k6 results. |
+| D | 13:00–18:00 | 10–12 | Explain the blocked merge, deployment, isolated recovery and low-load dashboard. |
 | Team | 18:00–20:00 | — | Reserve for speaker changes and technical delays. |
+| Questions | After the talk | 13 | Keep this page in reserve for questions about each member's test. |
 
 ## A's four-minute script
 
@@ -44,15 +45,30 @@ Why does the dashboard still show 83 percent? The history includes all six attem
 
 ### 3:35–4:00 · Handoff
 
-One issue we found was that the offline generator could choose a word from a page footer. We revised the sample so every line contains course material. A third account also tried to access the course without joining. B will show where the services enforce that boundary.
+Three tests failed before anyone could submit answers. Our sample had only one sentence. We supplied five independent sentences and checked that we received a complete paper before testing submission. A third account also tried to open the course without joining. B will show how the services handled those requests.
 
 ## Speaker handoffs and questions
 
-**B, slides 5 and 6.** Spend 90 seconds on the signed-in student who received HTTP 403. Spend two minutes on the note transaction and one minute on worker recovery. Open [B's rollback evidence](https://github.com/74tutututu/StudyHub/blob/33d1279/docs/evidence/B09-results.md) and compare the two rows with the same ID. The control produced one message. The forced rollback left one row and produced no message in the next second. Pass to C with “Now that a passage is ready, how do we turn it into a question we can check?”
+### B, slides 5 and 6
 
-**C, slides 7 to 9.** Use 90 seconds for source selection, 90 seconds for grading and retries, and 90 seconds for the [k6 comparison](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day26.md). Explain that C tested the live services over HTTP separately from A's offline recording. Ask “Did every request get faster?” Throughput rose by 4.6% in this sample, but the 95th percentile rose by 0.04 ms. Then ask D how to track this on a running system.
+- **4:00–5:30** Follow [B's service diagram](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage) from Nginx to each database. Explain why Review forwards a token to Learning. The third student received HTTP 403 on five requests.
+- **5:30–8:30** Spend two minutes on [the transaction test](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md) and one on indexing. The control produced one row and one message. A forced failure after the send preserved the original row. The consumer saw no new message in the next second. Ask C how students can check an answer once the file is ready.
 
-**D, slides 10 and 11.** Spend 90 seconds on [the checks](https://github.com/74tutututu/StudyHub/pull/20/checks) and two minutes on [the published manifest](https://github.com/74tutututu/StudyHub/actions/runs/51927383529). Use the final 90 seconds for health checks and monitoring. Explain why a successful publish does not establish the version on a host. If the dashboard is unavailable, describe the configured ten-second scrape interval and return to the recorded student workflow. Only claim a deployment or rollback with the corresponding host logs.
+### C, slides 7 to 9
+
+- **8:30–10:00** Explain how an early answer contradicted page 9 of the networking lecture. The UDP length includes the header. In [C's separate live HTTP test](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day27.md), all three citations matched the source. WeKnora retrieved passages and the model selected lines.
+- **10:00–11:30** Return to the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png). The browser receives prompts and options. The key stays on the server until submission. Explain how the latest attempt determines the retry list.
+- **11:30–13:00** In [one local k6 comparison](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md), throughput rose by 4.6% and the 95th percentile rose by 0.04 ms. Ask D how the team checks a running system.
+
+### D, slides 10 to 12
+
+- **13:00–14:35** Show the required Learning failure on [PR #30](https://github.com/74tutututu/StudyHub/pull/30). The review was also pending. Switch to the separate [release manifest](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/ghcr-release.png). On 27 December D verified three image digests and deployed `0951279`. Five HTTP checks passed.
+- **14:35–16:30** Time the [isolated recovery drill](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md#isolated-recovery-and-scheduling) from HTTP 503 until version `475f69d` recovered, about 99.9 seconds. In a separate compatibility test, three accounts regained access to a deleted course after a version change. Explain why a rollback target must understand the deletion flag.
+- **16:30–18:00** Read the [21 December dashboard](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/grafana.png). Both services were up at low load. If playing D's later monitoring clip, include its 19 seconds in this slot. Keep the two observation windows separate. Close with Lin and Chen, who share a handout and keep their scores private.
+
+### Questions, slide 13
+
+Use the four examples on request. The [offline tests](README.md) covered nine cases in A's candidate. A separate build with course management included the same nine plus one extra case. C's [36 Review tests](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/verification.md) and the live HTTP exercise used separate test setups.
 
 ## Rehearsal and fallback
 

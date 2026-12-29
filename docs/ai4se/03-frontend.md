@@ -48,3 +48,9 @@ The original five change extracts use `git show --stat --patch --unified=0` with
 ## 29 December · Offline exam integration
 
 The user asked Codex to check incoming reviews and integration requests. [C's request on #29](https://github.com/74tutututu/StudyHub/pull/29#issuecomment-8154909491) identified a one-sentence fixture. An explicit exam creation status check reproduced HTTP 422 in all three submission scenarios. Codex applied C's five-sentence sample, checked it against B's #31 and preserved the grading assertions. [Commit cfb2987](https://github.com/74tutututu/StudyHub/commit/cfb29873a0b601f7ae007bbc0575ea995821429a) changes only the tests. The [integration record](../frontend/README.md) lists the tested revisions and results. The team still needs to run the suite on the final merge and check the deployed configuration.
+
+## 29 December · Team presentation
+
+The user asked Codex to update the English slides using D's evidence and check B's architecture diagrams. [The revised deck](https://github.com/74tutututu/StudyHub/commit/d262537) adapts [B's first figure](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage) and separates C's live retrieval check from the offline recording. D's archived images match the [published evidence](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md). The recovery timer belongs to the isolated stack. The dashboard numbers belong to the 21 December sample.
+
+Codex opened the deck in PowerPoint, edited table cells in a disposable copy and compared the PDF text with all 13 slides. An offline browser check exercised both timer modes, speaker changes, the recording and time exports. The team still needs to rehearse together and add names and IDs to its private copy.

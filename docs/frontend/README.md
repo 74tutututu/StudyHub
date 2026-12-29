@@ -2,6 +2,17 @@
 
 [团队英文报告](StudyHub-Report.pdf) · [团队报告正文](team-report.md) · [离线彩排计时页](rehearse.html) · [五阶段 Git 证据](../ai4se/A-git/)
 
+## 12 月 29 日 · 英文答辩
+
+[可编辑 PPT](StudyHub.pptx) 和 [PDF](StudyHub-Slides.pdf) 各 13 页。按[英文讲稿](defence.md)用前 12 页讲 18 分钟，留 2 分钟切换。第 13 页供答问。封面暂用 A、B、C、D 占位，提交时在私有副本填入姓名和学号后重新导出 PDF。
+
+| 页码 | 讲者与证据 |
+| --- | --- |
+| 1–4 | A 演示同课共享、引用和错题重练。[学生录屏](evidence/student.mp4)使用离线检索。 |
+| 5–6 | B 的[服务架构、数据库、上传事务和索引状态图](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage)来自 #11。第 5 页保留可编辑的服务与数据库连线，第 6 页对照提交和回滚。 |
+| 7–9 | C 的[真实 WeKnora 与模型调用](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day27.md)、离线判分截图和[本机统计接口测量](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md)分别标注。 |
+| 10–12 | D 的[部署与监控证据](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md)涵盖合并拦截、12 月 27 日部署及隔离恢复。99.9 秒来自隔离演练。第 12 页数值取自 12 月 21 日的低负载窗口。 |
+
 ## 12 月 29 日 · 离线出卷与交卷联调
 
 [C 在 #29 提出的联调请求](https://github.com/74tutututu/StudyHub/pull/29#issuecomment-8154909491)已在 [A 的 cfb2987](https://github.com/74tutututu/StudyHub/commit/cfb29873a0b601f7ae007bbc0575ea995821429a) 落实。旧版 `transport.txt` 只有一句，三项交卷测试在出卷时均收到 HTTP 422。新版保留文件名和 TCP 首句，补齐 UDP、DNS、HTTP 和路由器四条原句。测试先检查出卷返回 200，再检查五道题和交卷结果。
@@ -27,7 +38,7 @@
 | 演示 | [37 秒学生录屏](evidence/student.mp4)和 11 张截图已更新，包含[课程成员](evidence/members.png)和[复习建议](evidence/advice.png)。测试账号随机生成，邀请码已遮挡。Chrome 离线播放通过。计时页已检查两种模式、换人及保存，不代替线下彩排 |
 | 团队证据 | [B 的事务故障对照](https://github.com/74tutututu/StudyHub/blob/33d1279/docs/evidence/B09-results.md)、[C 的在线 HTTP 检查](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day24.md)与 [k6 对比](https://github.com/74tutututu/StudyHub/blob/25b5935/docs/review/day26.md)、[D 的镜像发布](https://github.com/74tutututu/StudyHub/actions/runs/51927383529)分别来自各自测试环境。发布提交 49e9fd9 与当前本地候选包不同 |
 
-本目录的 10 页报告供 B 和全员复核，5 页用户手册可独立分发。11 页英文演示文稿含讲者备注。下载后解压，直接打开 `rehearse.html`，保留同行的 PDF 和 evidence 文件夹。GitHub 上请通过源码下载使用。姓名、学号仍按约定留在私有副本中填写。
+本目录的 10 页报告供 B 和全员复核，5 页用户手册可独立分发。下载源码并解压后，打开 `rehearse.html`，保留同目录下的 PDF 和 evidence 文件夹。
 
 [运行说明](../../frontend/README.md) · [前端报告与用户手册](StudyHub-Frontend.pdf) · [可编辑正文](report.md) · [演示录屏](evidence/student.mp4) · [英文 PPT](StudyHub.pptx) · [幻灯片 PDF](StudyHub-Slides.pdf) · [英文讲稿与彩排](defence.md) · [AI4SE 记录](../ai4se/03-frontend.md)
 
