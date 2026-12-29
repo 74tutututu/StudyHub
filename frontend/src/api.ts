@@ -12,6 +12,32 @@ export const courses = ref<Course[]>([]);
 export function forgetCourse(id: number) {
   courses.value = courses.value.filter((course) => course.id !== id);
 }
+export async function* coursePages() {
+  for (let page = 0; ; page++) {
+    const batch: Course[] = await api("/api/courses?page=" + page);
+    yield batch;
+    if (batch.length < 50) return;
+  }
+}
+
+async function refreshCourseRole(id: number) {
+  const current = courses.value.find((course) => course.id === id);
+  if (!current) return;
+  // /access confirms membership only. Keep the workspace and its exam mounted.
+  await api("/api/courses/" + id + "/access");
+  for await (const batch of coursePages()) {
+    const latest = batch.find((course) => course.id === id);
+    if (!latest) continue;
+    if (!courses.value.includes(current)) return;
+    const lostOwnership =
+      current.owner === user.value?.id && latest.owner !== current.owner;
+    current.owner = latest.owner;
+    current.code = latest.owner === user.value?.id ? latest.code : null;
+    if (lostOwnership) ElMessage.warning("课程所有者已变更，你仍是课程成员");
+    return;
+  }
+}
+
 export type Note = {
   id: number;
   title: string;
@@ -101,7 +127,7 @@ export async function api(
     if (r.status === 403 && course) {
       // A rejected management action does not necessarily revoke membership.
       if (["DELETE", "PATCH", "PUT"].includes(method)) {
-        await api("/api/courses/" + course + "/access");
+        await refreshCourseRole(Number(course));
       } else if (courses.value.some((c) => c.id === Number(course))) {
         forgetCourse(Number(course));
         ElMessage.warning("你已不在该课程中");
