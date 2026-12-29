@@ -64,3 +64,7 @@ The [18-slide revision](https://github.com/74tutututu/StudyHub/commit/24433f6) s
 ## Bilingual presentation and local model checks
 
 Codex compared the slide claims with [C's local HTTP checks](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md) and [repeated measurements](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day26.md). Slides 11–13 distinguish the offline recording, the local model test and the statistics endpoint. The English and Chinese decks include seven practice questions in their speaker notes. Codex checked the text on all 18 pages of each PDF against its deck and tested chart and table edits in disposable PowerPoint copies.
+
+## Course design and frontend structure
+
+The [requirements](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/ai4se/01-requirements.md) and [design discussion](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/ai4se/02-design.md) distinguish the team's choice of retrieval service from the AI suggestion to give each course its own knowledge base. Slides 2 and 3 follow that decision from the student's perspective. Slide 4 maps [App](../../frontend/src/App.vue) and [Workspace](../../frontend/src/courses/Workspace.vue) to four components and five tabs. Slides 5–7 show how the interface handles evidence, retries and lost responses. Slide 8 uses the complete Mermaid source of [B's Figure 1](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#figure-1--service-boundaries).

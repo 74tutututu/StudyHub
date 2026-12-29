@@ -6,7 +6,7 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 | Speaker | Time | Slides | Demonstration |
 | --- | --- | --- | --- |
-| A | 0:00–4:00 | 1–7 | Explain the course knowledge base and AI4SE. Show sharing, citation checks, retries and score recovery. |
+| A | 0:00–4:00 | 1–7 | Start with the student’s questions and the AI-assisted design choice. Explain the Vue workspace before walking through citations, retries and submission recovery. |
 | B | 4:00–8:30 | 8–10 | Trace the two APIs, the membership check and the database and queue transaction. |
 | C | 8:30–13:00 | 11–13 | Check a live answer against the source, grade the offline example and compare the two k6 runs. |
 | D | 13:00–18:00 | 14–18 | Show a blocked merge, a deployment, a recovery drill and monitoring. Close with the ten verified items. |
@@ -16,49 +16,47 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 ### Slide 1, 0:00–0:15
 
-Think about the night before an exam. You have a stack of PDFs and an AI answer that sounds right. Which page would you trust? We built StudyHub around that question.
+Imagine you have twenty minutes before a networking exam. Your classmates have shared several PDFs. You need to find what your lecturer said and decide what to practise first.
 
-### Slide 2, 0:15–1:00
+### Slide 2, 0:15–0:50
 
-StudyHub gives each course its own AI knowledge base. Students share lecture notes, but each student keeps a private question history, score and retry list. In live mode, WeKnora finds passages from the course. Students can open the source and decide whether the answer fits the lecture.
+Chen wants to review TCP. Which file should he open? Lin has already shared the handout in their course. Can he trust the answer? He can expand the quotation and compare it with the PDF. What should he practise? He got four questions right out of five, so he can spend his remaining time on the one he missed. Lin can share the same handout without seeing Chen’s mistakes.
 
-The idea of separating courses came up during an AI-assisted design discussion. We tested the access rule offline. We searched for “Java” in two courses. Each returned its own handout. After we removed the student from the first course, the second handout was still available.
+### Slide 3, 0:50–1:30
 
-### Slide 3, 1:00–1:35
+We used AI for software engineering, or AI4SE, when deciding how to organise the material. Our team wanted classmates to share notes and check sources. We had already chosen WeKnora for retrieval. The AI assistant suggested giving each course its own knowledge base.
 
-AI also helped us build the software. We call that AI4SE. Codex helped me reproduce a case where a student submitted answers but never saw a score. I used a browser test to check the fix.
+We adopted that idea. Students have to choose a course first, but a question about Java now uses that course’s reading. We checked this offline with two courses. After we removed the student from one, the other still worked. That decision also shaped the frontend.
 
-B checked a rollback after a message went out. C caught a model mixing up two protocols. D compared two ways to estimate response time. In each case, we needed a test or a source before we could trust the result.
+### Slide 4, 1:30–2:15
 
-### Slide 4, 1:35–2:15
+*Point to the frontend diagram, then show the [course workspace](evidence/shared.png) or play the [37-second recording](evidence/student.mp4).*
 
-*Use separate logins for Lin and Chen, or play the [37-second recording](evidence/student.mp4) while introducing them. Have the [sample PDF](../../frontend/tests/fixtures/network-notes.pdf) ready.*
+I organised the Vue frontend around the selected course. App handles sign-in and course selection. It gives the course ID to Workspace. Four components provide five tabs because the mistake list and statistics share StudyProgress. A common API client sends the login token with each request.
 
-I built the Vue workspace. Lin uploads a networking handout once. Chen joins with a course code, sees who shared it and downloads the same file. The status tells Chen when the document is ready to search. Our browser test even compared the downloaded bytes with the original PDF.
+Suppose Chen checks a note halfway through a quiz. I keep ExamPanel mounted when he switches tabs, so his answers survive. If he switches courses, the app warns him about unfinished work. After confirmation, Vue creates a new workspace keyed by course ID.
 
-### Slide 5, 2:15–2:45
+### Slide 5, 2:15–2:50
 
-*Enter TCP and open the filename under the answer.*
+*Expand the TCP citation and have the [handout](../../frontend/tests/fixtures/network-notes.pdf) ready.*
 
-This is our offline demonstration. It searches the words in the PDF. The source tells us that TCP uses acknowledgements to support reliable delivery. Chen can check the exact wording. Lin can see the same file but cannot see Chen's questions. C will show the separate live model test.
+I wanted Chen to check a claim without losing his place. Here the TCP answer shows a filename. One click expands the passage about acknowledgements. Chen can download the full PDF if he needs context. I reused this interaction in chat, graded papers and the mistake list. If the source is incomplete, the component shows a warning. This recording uses offline search.
 
-### Slide 6, 2:45–3:15
+### Slide 6, 2:50–3:25
 
-*Point to the 83% score and the empty retry list.*
+*Point to the empty mistake list and the 83% figure.*
 
-Chen got four questions right out of five. The retry contains just the missed question. One correct answer clears the list. Why does the score still say 83 percent? The dashboard keeps both attempts, so Chen now has five correct answers across six questions.
+I split the same study record into two views. The mistake list tells Chen what to do next. Selecting retry asks Workspace to open ExamPanel with just the missed question. When the result arrives, the next progress view loads fresh data. Statistics keeps both attempts. Four out of five plus one out of one gives five out of six. That is why an empty mistake list can sit beside 83 percent.
 
-### Slide 7, 3:15–4:00
+### Slide 7, 3:25–4:00
 
-Here is the missing score I mentioned. The server had saved the answers when the browser lost the response. Showing the latest score could show the wrong exam. We now look up the exact exam ID. We made Playwright drop the reply and verified that Chen could recover the correct result even with a newer grade in the history.
-
-Our nine browser tests ran with both Java services offline. B and C ran separate backend suites. What happens if someone signs in but never joins the course? B will take us through that request.
+What if Chen submits his paper and the reply never arrives? The server may already have saved it. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, Chen keeps his selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
 
 ## Speaker handoffs and questions
 
 ### B, slides 8 to 10
 
-- **4:00–5:25** Trace [B's service diagram](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage) from Nginx to both PostgreSQL databases. Review forwards a token and course ID to Learning. The non-member received HTTP 403 on five protected requests.
+- **4:00–5:25** Trace [Figure 1 from B’s report](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#figure-1--service-boundaries) from Nginx to both PostgreSQL databases. Review forwards a token and course ID to Learning. The non-member received HTTP 403 on five protected requests.
 - **5:25–6:35** Point to the composite membership key. Compare [Swagger and access checks](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md). An anonymous request returned 401 and the member's request succeeded. In a separate removal test the old token still identified the user, but course access returned 403.
 - **6:35–8:30** Explain why Atomikos coordinates the file and JMS message. The control produced one row and one message. A forced exception after sending left only the original row, and no new message arrived within one second. The 33 ms worker test used a stub parser. Ask C what students can verify after indexing.
 
