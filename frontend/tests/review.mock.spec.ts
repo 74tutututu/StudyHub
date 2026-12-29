@@ -56,6 +56,38 @@ test("an invalid exam response never renders the answer key", async ({
   await expect(page.getByRole("radio")).toHaveCount(0);
 });
 
+test("a paper without an ID or with non-array options can be regenerated", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "模拟考试" }).click();
+  await page.getByLabel("复习主题").fill("TCP");
+  for (const paper of [
+    {
+      questions: Array(5).fill({
+        question: "missing id",
+        options: ["A", "B", "C", "D"],
+      }),
+    },
+    {
+      id: 8,
+      questions: Array(5).fill({ question: "bad options", options: "ABCD" }),
+    },
+  ]) {
+    await page.route(
+      "**/review/*/exams",
+      (route) => route.fulfill({ json: paper }),
+      { times: 1 },
+    );
+    const generate = page.getByRole("button", { name: "生成试卷" });
+    await generate.click();
+    await expect(page.getByRole("alert")).toContainText("试卷格式有误", {
+      timeout: 3000,
+    });
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(generate).toBeEnabled();
+  }
+});
+
 test("a failed file is visible and an empty course has no practice material", async ({
   page,
 }) => {
@@ -90,6 +122,18 @@ test("preview lets a student practice and review missed questions", async ({
   await page.getByRole("button", { name: "交卷" }).click();
   await expect(page.getByText("答对 1 / 5 题")).toBeVisible();
   await page.getByRole("button", { name: "错题本" }).click();
+  const advice = page.getByRole("button", { name: "复习建议" });
+  await expect(advice).toBeVisible({ timeout: 3000 });
+  await page.route(
+    "**/review/*/advice",
+    (route) =>
+      route.fulfill({ status: 504, json: { message: "建议生成超时" } }),
+    { times: 1 },
+  );
+  await advice.click();
+  await expect(page.getByRole("alert")).toContainText("建议生成超时");
+  await advice.click();
+  await expect(page.getByText(/建议重读/)).toBeVisible();
   await page.getByRole("button", { name: "开始重练" }).click();
   await expect(rows).toHaveCount(4);
 });

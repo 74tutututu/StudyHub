@@ -4,9 +4,11 @@ CST3492 Assignment B · 协作式课程笔记与期末复习平台
 
 **[四人分工、每日验收和工作流程图](docs/StudyHub-四人分工与工作流程.md)**
 
+[A 的前端联调记录、英文用户手册、演示录屏和答辩材料](docs/frontend/README.md)
+
 | 负责人 | 目录 | 当前范围 |
 |---|---|---|
-| A · 前端 | `frontend/` | Vue 3 + TypeScript。登录注册、创建和加入课程、笔记上传、状态及下载。问答、考试、错题页面待接入 |
+| A · 前端 | [frontend/](frontend/README.md) | Vue 3 + TypeScript。账号、课程、共享笔记、引用问答、考试判分、错题重练及统计。已联调本地离线服务，在线模型待验证 |
 | B · 核心后端 | `services/learning-service/` | Spring Boot、JWT、课程权限、笔记、JMS、JTA、PostgreSQL |
 | C · AI 与复习 | `services/review-service/`、Learning 中的 `WeKnoraClient` | 检索、问答、出题、判分、统计接口初版。真实模型和 WeKnora 仍需联调 |
 | D · DevOps | `docker-compose.yml`、`infrastructure/`、`.github/` | 基础容器编排、Nginx、PR 检查。自动部署、回滚和监控配置待完善 |

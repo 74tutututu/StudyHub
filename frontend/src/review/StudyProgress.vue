@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { RotateCcw, BookmarkCheck, ChartColumn } from "lucide-vue-next";
+import {
+  RotateCcw,
+  BookmarkCheck,
+  ChartColumn,
+  Lightbulb,
+} from "lucide-vue-next";
 import { api, messageOf, type Stats } from "../api";
 import Citation from "./Citation.vue";
 import ProgressRing from "../notes/ProgressRing.vue";
@@ -13,6 +18,27 @@ const props = defineProps<{
 defineEmits<{ retry: [] }>();
 const stats = ref<Stats>();
 const problem = ref("");
+const advice = ref("");
+const adviceError = ref("");
+const requesting = ref(false);
+async function suggest() {
+  if (requesting.value) return;
+  requesting.value = true;
+  adviceError.value = "";
+  try {
+    const response = await api(
+      "/review/" + props.course + "/advice",
+      undefined,
+      "POST",
+    );
+    if (!response?.advice?.trim()) throw Error("暂未生成建议，请稍后重试");
+    advice.value = response.advice;
+  } catch (e) {
+    adviceError.value = messageOf(e);
+  } finally {
+    requesting.value = false;
+  }
+}
 const rate = computed(() =>
   stats.value?.count ? stats.value.correct / stats.value.count : 0,
 );
@@ -39,6 +65,13 @@ onMounted(load);
           待练错题 <span class="count">{{ stats.wrong.length }}</span>
         </h3>
         <button
+          v-if="stats.wrong.length && !advice"
+          :disabled="requesting"
+          @click="suggest"
+        >
+          <Lightbulb />{{ requesting ? "生成中…" : "复习建议" }}
+        </button>
+        <button
           class="primary"
           v-if="stats.wrong.length"
           :disabled="pending"
@@ -57,6 +90,10 @@ onMounted(load);
             : "每次最多重练五题，答对后会从待练列表移除。"
         }}
       </p>
+      <p v-if="adviceError" role="alert">{{ adviceError }}</p>
+      <div v-if="advice" role="status" class="advice">
+        <strong>复习建议</strong>{{ advice }}
+      </div>
       <details v-for="(q, i) in stats.wrong" :key="i">
         <summary>{{ i + 1 }}. {{ q.question }}</summary>
         <p>正确答案：{{ q.options[q.correctAnswer] }}</p>
@@ -106,6 +143,17 @@ onMounted(load);
   </div>
 </template>
 <style scoped>
+.advice {
+  white-space: pre-line;
+  line-height: 1.7;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f3f5ff;
+}
+.advice strong {
+  font-size: 15px;
+}
 .summary {
   display: flex;
   align-items: center;

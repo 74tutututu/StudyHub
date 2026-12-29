@@ -74,10 +74,24 @@ export function demoReview() {
         correct: results.reduce((sum, r) => sum + r.score, 0),
       });
     }
+    if (post && route === "advice") {
+      const question = wrong.values().next().value;
+      return json({
+        advice: question
+          ? "建议重读 " +
+            question.source.title +
+            "，回顾这道题：" +
+            question.question
+          : "暂无错题，尝试新的练习。",
+      });
+    }
     if (post && (route === "exams" || route === "retry")) {
-      if (!sources.length)
+      if (route === "exams" && sources.length !== 3)
         return json(
-          { message: "模拟练习仅提供计算机网络示例，请切换课程。" },
+          {
+            message:
+              "模拟出题需要完整的计算机网络示例，请切换课程或重启模拟服务。",
+          },
           { status: 422 },
         );
       const questions =
