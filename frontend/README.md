@@ -91,6 +91,8 @@ npx playwright show-report
 
 ### 真实服务的离线模式
 
+与 [Review #29](https://github.com/74tutututu/StudyHub/pull/29) 联调时，离线出卷需要至少五条能独立出题的原句，并且能构造足够的干扰项。[交卷测试](tests/submit.offline.spec.ts)通过 [classroom.ts](tests/classroom.ts) 上传五句版 `transport.txt`。若生成试卷返回 422，请先检查笔记是否可检索、原句是否重复或不足。交卷请求在出卷成功后才会发出。
+
 用仓库根目录的步骤启动专用测试环境，保持 `MODE=offline`，确认 Learning 和 Review 分别可经 18081、18082 访问。双账号主流程会创建三个临时账号和一门课。其余用例各自创建课程与账号，涉及上传、移除成员、删除测试文件、问答和考试记录。请勿指向生产库。测试依赖离线填空格式，在线模型请按主流程另行验收。
 
 ```sh

@@ -2,6 +2,19 @@
 
 [团队英文报告](StudyHub-Report.pdf) · [团队报告正文](team-report.md) · [离线彩排计时页](rehearse.html) · [五阶段 Git 证据](../ai4se/A-git/)
 
+## 12 月 29 日 · 离线出卷与交卷联调
+
+[C 在 #29 提出的联调请求](https://github.com/74tutututu/StudyHub/pull/29#issuecomment-8154909491)已在 [A 的 cfb2987](https://github.com/74tutututu/StudyHub/commit/cfb29873a0b601f7ae007bbc0575ea995821429a) 落实。旧版 `transport.txt` 只有一句，三项交卷测试在出卷时均收到 HTTP 422。新版保留文件名和 TCP 首句，补齐 UDP、DNS、HTTP 和路由器四条原句。测试先检查出卷返回 200，再检查五道题和交卷结果。
+
+在 `main@0951279` 上用 `git merge-tree` 临时组合 [Learning #11](https://github.com/74tutututu/StudyHub/pull/11) 的 `f19e00a` 和 [Review #29](https://github.com/74tutututu/StudyHub/pull/29) 的 `8eaf364`。两个 Java 服务均以 offline 模式运行，分别使用临时 PostgreSQL 17.7 实例中的独立数据库。两个健康检查均为 UP。在 `frontend/` 运行 `STUDYHUB_E2E=offline PW_CHANNEL=chrome npm test -- --workers=2`，由 Vite 转发请求。
+
+| 测试版本 | 实测结果 |
+| --- | --- |
+| A 的 #22，前端和测试为 `cfb2987` | 离线 9/9 通过（24.1 秒）。交卷响应丢失恢复、重复提交定位、交卷期间统计刷新均通过。另通过 lint、生产构建、模拟 API 3/3 和模拟浏览器 9/9 |
+| 额外包含 B 的 #31 `0933a32` 和 D 的 #32 `b3858ec` 的临时副本 | 离线 10/10 通过（33.5 秒），增加课程改名、转让、取消及软删除用例。#31 的五句资料与 #22 一致 |
+
+两轮均覆盖共享 PDF、非成员拒绝、引用问答、五题交卷、错题重练和统计。[#11 删除课程后仍可能发起上传](https://github.com/74tutututu/StudyHub/pull/11#discussion_r5073136974)和 [#31 多窗口角色同步](https://github.com/74tutututu/StudyHub/pull/31#discussion_r5073138778)仍按各自评审跟进。团队确定最终合并提交后，需在独立测试库重跑并记录该提交。部署站点和 live 模型另行验收。
+
 ## 12 月 26 日候选版本
 
 前端版本 `ccd7cd3`，录制用例 `544e69f`，截图及视频 `770c440`，站点验收用例 `70abe65`。本轮通过 Git 合并预检把 [B 的 Learning](https://github.com/74tutututu/StudyHub/commit/33d1279) 和 [C 的 Review 及检索](https://github.com/74tutututu/StudyHub/commit/25b5935) 放进独立测试目录，未改写协作者分支。Chrome 159.0.8154.113、Node 24.14.0、JDK 21、PostgreSQL 17，两个 Java 服务采用 offline 模式。
