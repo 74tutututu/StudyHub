@@ -42,20 +42,20 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <details id="questions">
 <summary>C · Seven practice questions / <span lang="zh-CN">七道双语答辩题</span></summary>
 <ol>
-  <li><strong>Can a correct citation still mislead a student?</strong> Yes. The passage may be irrelevant or omit part of the answer. Compare it with the question and the PDF. The UDP length example shows why.
-    <p lang="zh-CN"><strong>引用确有出处，为什么还可能误导学生？</strong> 引文可能偏题，也可能遗漏关键信息。需要结合问题回看 PDF。判断 UDP 长度是否包含首部就是一个例子。</p></li>
-  <li><strong>Why does Review ask Learning to check access?</strong> A token identifies the student. Learning checks their current course membership, which may have changed since login.
-    <p lang="zh-CN"><strong>为什么 Review 每次都要向 Learning 确认权限？</strong> 令牌能确认学生身份，但学生登录后可能被移出课程。Learning 负责核对当前成员资格。</p></li>
-  <li><strong>How do you handle simultaneous submissions?</strong> Review checks whether the exam is complete. A version field detects competing writes. The second request gets HTTP 409, and the browser can recover the result by exam ID.
-    <p lang="zh-CN"><strong>如何处理并发交卷？</strong> Review 会检查交卷状态，并通过版本字段检测并发写入。冲突请求收到 HTTP 409，浏览器可按试卷编号找回成绩。</p></li>
-  <li><strong>What happens if the model times out?</strong> The timeout test returned HTTP 502 and saved no answer. An empty course skips generation and returns 422 for a quiz. Offline mode requires an explicit choice.
-    <p lang="zh-CN"><strong>模型超时怎么办？</strong> 超时测试返回 HTTP 502，没有保存回答。空课程会跳过模型调用，出卷请求返回 422。离线模式需明确启用。</p></li>
-  <li><strong>What if two notes contain the same question?</strong> The retry list matches the note ID, question text and correct answer. Shuffling options leaves that identity intact.
-    <p lang="zh-CN"><strong>两份笔记出现相同题目，如何避免清错题？</strong> 重练列表同时核对笔记编号、题干和正确答案文本。即使打乱选项顺序，仍能识别同一道题。</p></li>
-  <li><strong>Was the entire demonstration live?</strong> The browser recording used offline Java services. A separate local HTTP run used WeKnora and Ollama. We did not test the deployed live site in that recording.
-    <p lang="zh-CN"><strong>整套演示都调用了真实模型吗？</strong> 学生录屏使用离线 Java 服务。另一次本机 HTTP 测试接入了 WeKnora 和 Ollama。录屏不能证明线上站点已经完成真实模型联调。</p></li>
-  <li><strong>What would you measure next?</strong> Vary the number of past exams, alternate the order of versions and compare the spread of throughput and P95 across repeated runs. Measure model latency separately.
-    <p lang="zh-CN"><strong>下一步会怎样测性能？</strong> 改变历史试卷数，交替测试两个版本，多次比较吞吐量和 P95 的波动范围。模型延迟需要单独测量。</p></li>
+  <li><strong>How does the adapter keep courses separate?</strong> Each course has a knowledge base. Learning checks the remote document ID against ready notes in the current course.
+    <p lang="zh-CN"><strong>如何避免跨课程检索？</strong> 每门课关联独立知识库。Learning 还会用当前课程中已就绪的笔记核对远端文档编号。</p></li>
+  <li><strong>Why does Review call Learning?</strong> Learning holds the current membership list. A signed token alone cannot tell whether someone still belongs to the course.
+    <p lang="zh-CN"><strong>Review 为什么要访问 Learning？</strong> Learning 管理当前成员名单，登录令牌只能识别用户身份。</p></li>
+  <li><strong>How does Review handle concurrent submissions?</strong> It checks whether the paper has been submitted and uses a version field to prevent conflicting updates.
+    <p lang="zh-CN"><strong>并发交卷时怎样避免覆盖成绩？</strong> 服务端核对交卷状态，用版本字段识别并发写入。</p></li>
+  <li><strong>What if the course has no relevant notes?</strong> Review suggests changing the query or uploading notes. A full quiz requires enough material for five questions.
+    <p lang="zh-CN"><strong>没有相关讲义时如何处理？</strong> 页面提示更换关键词或补充资料。生成整份试卷需要足够的原文来组成五道题。</p></li>
+  <li><strong>How are missed questions identified?</strong> The note ID, question text and correct answer text stay the same when the options move.
+    <p lang="zh-CN"><strong>选项打乱后怎样识别同一道题？</strong> 错题按笔记编号、题干和正确答案文本匹配。</p></li>
+  <li><strong>Why can a cleared retry list coexist with a lower score?</strong> The list uses the latest attempt per question. Accuracy includes all submitted answers.
+    <p lang="zh-CN"><strong>错题本清空后，累计正确率为什么仍可能低于 100%？</strong> 错题本只看每道题最近一次作答，累计正确率保留所有作答。</p></li>
+  <li><strong>How does the statistics query avoid unnecessary work?</strong> It selects the ID, submission time, questions and answers for the current student’s submitted papers in this course.
+    <p lang="zh-CN"><strong>统计查询如何减少读取量？</strong> 只查当前学生在本课已交试卷的编号、交卷时间、题目和作答内容。</p></li>
 </ol>
 </details>
 <script>
@@ -73,10 +73,10 @@ showQuestions()
 </main>
 <script>
 const slots=[
- ["A",240,"1–7","Explain why the team chose knowledge reuse and how the product supports it. Explain the Vue workspace, then citations, retries and score recovery.","How do the same notes support answers, quizzes and individual feedback? What happens to unfinished work when students switch courses?"],
- ["B",270,"8–10","Trace both service routes and the membership key. Explain Swagger, JMS and JTA rollback.","What happened to the file and the queue message after a forced rollback?"],
- ["C",270,"11–13","Check the UDP answer and summary filter. Explain the 200/409 result and compare both k6 runs.","How could a model cite the lecture and still get UDP length wrong?"],
- ["D",300,"14–18","Show CI, the deployment, isolated recovery and the low-load dashboard. Close with the ten verified bonus items.","Why could a healthy rollback expose a deleted course? Use slide 18 to find the evidence."]
+ ["A",240,"1–7","Introduce the course library and the Vue workspace. Show shared notes, citations, exams, retries and progress.","Show the course tabs and explain how the browser preserves answers."],
+ ["B",270,"8–10","Use the architecture diagram to explain JWT, course membership, storage, JMS and JTA.","Follow an upload from the course page to the indexing worker."],
+ ["C",270,"11–13","Follow a question through WeKnora and Review. Explain grading, the mistake list and statistics.","Explain how the same record produces a retry list and a cumulative score."],
+ ["D",300,"14–18","Show GitHub Actions, GHCR, Compose, Nginx, rollback and Grafana. Close with the ten engineering features.","Explain how a rollback keeps the databases and why version compatibility matters."]
 ]
 const el=id=>document.getElementById(id)
 const fmt=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,"0")).join(":")

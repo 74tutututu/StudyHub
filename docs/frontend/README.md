@@ -8,14 +8,14 @@
 
 两版各 18 页，页码和讲者备注逐页对应。产品截图和原始测试记录保留原文。PowerPoint 分为 A、B、C、D 四节。按[英文讲稿](defence.md)讲 18 分钟，留 2 分钟切换。封面暂用 A、B、C、D 占位，提交时在私有副本填入姓名和学号后重新导出 PDF。
 
-| 页码 | 讲者与证据 |
+| 页码 | 分工和讲解重点 |
 | --- | --- |
-| 1–7 | 第 2 页从软件工程课程中的知识复用解释选题。第 3 页展示同一套讲义如何支持[引用问答和出题](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md)，以及如何根据错题给出[复习建议](https://github.com/74tutututu/StudyHub/blob/a1e90ae/services/review-service/src/main/java/hub/Statistics.java)。第 4 页先画出 [Vue 工作区](../../frontend/src/courses/Workspace.vue)的组件关系，再讲课内切换和跨课切换的区别。第 5–7 页讲引用组件、错题与统计两个视图、交卷后找回成绩。[学生录屏](evidence/student.mp4)使用离线检索。 |
-| 8–10 | B 的[服务架构、数据库和上传事务](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage)来自 #11。第 8 页直接渲染 [B 的 Figure 1](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#figure-1--service-boundaries)，第 9–10 页展示核心表关系与 Swagger 调用、JMS 和 JTA 的[故障对照](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md)。 |
-| 11–13 | C 演示 SE4AI。[PR #33 的本机复测](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md)过滤了带摘要标记的结果。并发交卷返回 200 和 409，只保存一份成绩。[统计接口首次对照](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md)吞吐量提高 4.6%，P95 增加 0.04 毫秒。[单页讲义复测](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day26.md)吞吐量提高 0.6%，P95 降低 0.43 毫秒。 |
-| 14–18 | D 的[部署与监控证据](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md)涵盖合并拦截、12 月 27 日部署及隔离恢复。99.9 秒来自隔离演练。第 17 页取自 12 月 21 日低负载窗口。第 18 页由 D 总结全组成果。 |
+| 1–7 | A 保留产品开场。第 4 页讲 [Vue 工作区](../../frontend/src/courses/Workspace.vue)和接口调用，第 5–7 页展示账号、课程、笔记、问答、考试、错题重练和统计。 |
+| 8–10 | B 用[原始架构图](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/docs/B-report.md#figure-1--service-boundaries)介绍服务边界和 OpenAPI，接着讲 JWT、课程权限、数据表、笔记存储与 [JMS 和 JTA](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/services/learning-service/src/main/java/hub/Notes.java)。 |
+| 11–13 | C 讲 [WeKnora 适配器](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/services/learning-service/src/main/java/hub/WeKnoraClient.java)和 [Review 服务](https://github.com/74tutututu/StudyHub/tree/c4cfdc2/services/review-service/src/main/java/hub)，从引用问答讲到出题、判分、错题、统计与查询优化。 |
+| 14–18 | D 讲 [Actions 与 GHCR](https://github.com/74tutututu/StudyHub/blob/f2b450b/.github/workflows/publish.yml)、[预发布环境](https://github.com/74tutututu/StudyHub/blob/f2b450b/docker-compose.yml)、Nginx、部署回滚和监控，第 18 页汇总全组十项加分项。 |
 
-第 18 页按[分工文档第四节](../StudyHub-四人分工与工作流程.md#四十项工程亮点与取舍)列出十个有验证记录的工程加分项，附贡献者和对应页码。综合测试由 A、B、C 共同完成，微服务由 B、C 共同完成。AI4SE 记录团队如何使用 AI 开发并复核，SE4AI 展示如何在产品中约束和验证模型输出。各项测试所用版本与环境见讲者备注的来源链接。
+本版对照[成员分工](../StudyHub-四人分工与工作流程.md)和各开发分支，讲者备注附对应代码链接。B 的课程管理和 C 的摘要过滤来自各自分支，不能据此推断线上版本。学生录屏使用离线检索。具体测试记录保留在工程文档中。
 
 ## 12 月 29 日 · 离线出卷与交卷联调
 

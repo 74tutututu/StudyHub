@@ -4,13 +4,13 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 ## Running order
 
-| Speaker | Time | Slides | Demonstration |
+| Speaker | Time | Slides | Focus |
 | --- | --- | --- | --- |
-| A | 0:00–4:00 | 1–7 | Explain why software engineering students need a shared AI knowledge base and how they can reuse course material. Explain the Vue workspace before walking through citations, retries and submission recovery. |
-| B | 4:00–8:30 | 8–10 | Trace the two APIs, the membership check and the database and queue transaction. |
-| C | 8:30–13:00 | 11–13 | Check a live answer against the source, grade the offline example and compare the two k6 runs. |
-| D | 13:00–18:00 | 14–18 | Show a blocked merge, a deployment, a recovery drill and monitoring. Close with the ten verified items. |
-| Team | 18:00–20:00 | — | Allow for speaker changes and technical delays. Use slide 18 for questions. |
+| A | 0:00–4:00 | 1–7 | Product, Vue workspace, shared files, Q&A, exams and progress |
+| B | 4:00–8:30 | 8–10 | Service boundaries, OpenAPI, JWT, course permissions and asynchronous indexing |
+| C | 8:30–13:00 | 11–13 | WeKnora, citations, grading, retries and statistics |
+| D | 13:00–18:00 | 14–18 | GitHub Actions, GHCR, Compose, Nginx, recovery and monitoring |
+| Team | 18:00–20:00 | — | Speaker changes and questions |
 
 ## A's four-minute script
 
@@ -26,73 +26,100 @@ One use of AI in software engineering is helping people make sense of technical 
 
 Here’s how that works in StudyHub. WeKnora retrieves passages from the current course. The model selects evidence that students can compare with the original PDF. It also identifies terms for a five-question quiz. After grading, the model uses missed questions to suggest what to review. The course library belongs to the group. Questions, scores and retries stay private. That distinction carries through to the frontend.
 
-### Slide 4, 1:30–2:15
+### Slide 4, 1:30–2:10
 
-*Point to the frontend diagram, then show the [course workspace](evidence/shared.png) or play the [37-second recording](evidence/student.mp4).*
+My part covers the Vue pages and the requests they send to both services. App manages sign-in and course selection. Once a student chooses a course, Workspace passes its ID to the four components below. StudyProgress provides two views, so four components give us five tabs.
 
-I organised the Vue frontend around the selected course. App handles sign-in and course selection. It gives the course ID to Workspace. Four components provide five tabs because the mistake list and statistics share StudyProgress. A common API client sends the login token with each request.
+The tabs share the same navigation, buttons and status messages. The exam stays open when students switch to their notes. Changing courses opens a fresh workspace, so we ask for confirmation if a paper is still in progress.
 
-I keep ExamPanel mounted when students switch tabs within a course. They can check their notes without losing answers. Before a course change, the app warns them about unfinished work. After confirmation, Vue creates a new workspace keyed by course ID.
+### Slide 5, 2:10–2:45
 
-### Slide 5, 2:15–2:50
+After registration and sign-in, the course list stays on the left. A student can create a course or join one with an invitation code. The course owner sees the code and manages the member list. In the centre, each file shows its author and status. The list refreshes during indexing, so everyone can see when a new handout is ready for questions.
 
-*Expand the TCP citation and have the [handout](../../frontend/tests/fixtures/network-notes.pdf) ready.*
+### Slide 6, 2:45–3:20
 
-A citation should be easy to inspect without leaving the answer. The filename expands to reveal the quoted passage. Students can download the full PDF for context. I reused this interaction in chat, graded papers and the mistake list. If the source is incomplete, the component shows a warning. This recording uses offline search.
+I used one Citation component in chat, exam feedback and the mistake list. Clicking a filename opens the relevant passage without taking students away from the answer. They can download the original document for more context. On the exam page, students pick a topic and answer five questions. The page waits for the grade before showing the answer key and explanations.
 
-### Slide 6, 2:50–3:25
+### Slide 7, 3:20–4:00
 
-*Point to the empty mistake list and the 83% figure.*
-
-I split the same study record into two views. The mistake list shows which questions still need work. Selecting retry asks Workspace to open ExamPanel with just the missed question. When the result arrives, the next progress view loads fresh data. Statistics keeps both attempts. Four out of five plus one out of one gives five out of six. That is why an empty mistake list can sit beside 83 percent.
-
-### Slide 7, 3:25–4:00
-
-The server can save a grade even if the browser never receives the reply. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, students keep their selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
+The mistake list and the statistics page read the same record. One shows what still needs practice. The other keeps every attempt. Here the first paper was four out of five and the retry was one out of one. That gives five out of six overall. If the browser misses the grading response, it looks up that paper by ID before offering a retry. B will explain how the services decide who can open the course.
 
 ## Speaker handoffs and questions
 
-### B, slides 8 to 10
+The [seven bilingual questions](rehearse.html#questions) are for the discussion after the talk.
 
-- **4:00–5:25** Trace [Figure 1 from B’s report](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#figure-1--service-boundaries) from Nginx to both PostgreSQL databases. Review forwards a token and course ID to Learning. The non-member received HTTP 403 on five protected requests.
-- **5:25–6:35** Point to the composite membership key. Compare [Swagger and access checks](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md). An anonymous request returned 401 and the member's request succeeded. In a separate removal test the old token still identified the user, but course access returned 403.
-- **6:35–8:30** Explain why Atomikos coordinates the file and JMS message. The control produced one row and one message. A forced exception after sending left only the original row, and no new message arrived within one second. The 33 ms worker test used a stub parser. Ask C what students can verify after indexing.
+## B · Learning Service
 
-### C, slides 11 to 13
+### Slide 8, 4:00–5:25
 
-- **8:30–10:00** Ask whether UDP length includes the header. Page 9 says it does. In a separate search, one of five hits was a generated summary. PR #33 skips tagged summaries before deduplication. In [C's local WeKnora and Ollama retest](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md), all three quotes and five completed quiz sentences matched the single uploaded page. After deletion, the search returned no sources and quiz generation returned HTTP 422.
-- **10:00–11:30** Use the offline [quiz](evidence/quiz.png) and [grade](evidence/grade.png) to explain why one successful retry takes 4/5 to 5/6. Review keeps the key until submission. It identifies a retry by the note ID, question and correct answer text. In a separate concurrency test the version check let one submission succeed (200) and rejected the other (409). The database held one result.
-- **11:30–13:00** The [first k6 comparison](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md) measured 4.6% more requests per second and a 0.04 ms rise in P95. In the [single-page retest](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day26.md), throughput rose 0.6% and P95 fell 0.43 ms. Both measurements cover the statistics endpoint only. Ask D how the team tracks response times after deployment.
+I led the service design and built Learning. The diagram follows a request from the Vue app through Nginx. Requests under /api/ go to Learning for accounts, courses and files. Requests under /review/ go to Review for private study records. Each service owns its own PostgreSQL database.
 
-Practice [seven questions in English and Chinese](rehearse.html#questions). Slides 11, 12 and 13 also include the answers in their speaker notes.
+Review needs to know whether the student still belongs to a course. It sends the original token and course ID to Learning, which checks the current roster. This gives us one place to remove access. OpenAPI describes the Learning endpoints, and Swagger UI lets a developer inspect the request and response fields before connecting a page.
 
-### D, slides 14 to 18
+### Slide 9, 5:25–6:40
 
-- **13:00–13:55** Show the failed Learning job on [PR #30](https://github.com/74tutututu/StudyHub/pull/30). The review was also pending. The team closed the exercise without merging.
-- **13:55–15:10** Show the separate [release manifest](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/ghcr-release.png). The monitoring profile ran seven containers with five volumes. On 27 December D deployed `0951279` after digest and database restore checks. Five HTTP checks passed.
-- **15:10–16:25** The [isolated recovery drill](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md#isolated-recovery-and-scheduling) measured 99.9 seconds from HTTP 503 to confirmed recovery of `475f69d`. A separate version change exposed a deleted course to three accounts. Check how the earlier version handles stored data before using it for rollback.
-- **16:25–17:35** Read the [21 December dashboard](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/grafana.png). If using the 19-second monitoring clip, include it in this slot. The clip shows a later window. Keep the measurements separate.
-- **17:35–18:00** Point to the ten engineering items. Use the contributor and slide columns to answer follow-up questions. Close with the student benefit. Students can share notes, check sources and practise independently.
+Registration stores a BCrypt hash of the password. When a student signs in, Learning issues a signed JWT. The token carries the user ID, while the members table links that ID to a course. The two columns together identify a single membership. Each note also has a course and an author.
 
-### Questions on AI and testing
+The course owner can invite and remove members. The owner can also transfer the course to another member, which changes the invitation code. A soft deletion closes the course and disables the code while keeping the records. Checking the current roster on each request lets these changes take effect before the token expires.
 
-**How did AI help the engineers?** The [design record](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/ai4se/02-design.md) captures the course knowledge base suggestion. [A's engineering log](../ai4se/03-frontend.md) links five stages of work to commits and shows how browser tests checked AI-assisted changes.
+### Slide 10, 6:40–8:30
 
-**How did you check the AI inside the product?** C tested real retrieval and changed how the model selects evidence. A matching citation establishes that the words appeared in the retrieved text. The student still needs to judge whether that text answers the question.
+An upload has two effects. Learning saves the file bytes and author in PostgreSQL. It also sends the new note ID to an ActiveMQ queue through JMS. The message carries just the ID, so the worker can read the file from the same row later.
 
-**Can we add the test counts together?** The [nine offline browser cases](README.md), [16 Learning baseline tests](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md) and [36 Review tests](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/verification.md) ran separately. The ten-case integration copy already includes the original nine browser cases.
+If only the file reached the database, it could wait forever for indexing. If only the message arrived, the worker would look for a missing file. Atomikos uses JTA to commit the two writes together. Document parsing runs after that transaction, so a slow parser does not hold the upload open.
 
-## Rehearsal and fallback
+The note starts as pending. Students can download it while the worker prepares it for search. Once ready, it can supply passages to Review. The worker schedules a retry after a processing error and marks repeated failures. C will follow the note from indexing to an answer.
 
-These checks need the team in the room. Record the actual times and evidence when they happen.
+## C · AI and Review Service
 
-- [ ] Run the full English presentation once with a timer. Keep the four speaking slots within 18 minutes.
-- [ ] Repeat with the network unavailable. Open the local PDF and play the MP4. Explain which steps the recording demonstrates. Ask each speaker a question.
-- [ ] Check the projector, two independent browser sessions, the sample handout, the service health pages and the retrieval mode. Avoid displaying credentials or a reusable invitation.
-- [ ] Confirm the running version with D, replace A–D privately, have B review the assembled English report and verify both PDFs and the submission archive against Canvas.
+### Slide 11, 8:30–10:00
 
-**Why separate browser contexts?** They isolate session storage. A test that reused a login could accidentally prove only the owner's access.
+I built the WeKnora adapter in Learning and the Review Service. When a note is indexed, the adapter keeps the connection between the local note and the remote document. Each course has its own knowledge base. Review passes the question and student token to Learning, which checks membership before retrieving passages.
 
-**Can the browser hide an answer that was already sent?** A student could inspect the network response. Review omits the key when it creates the paper, and the test checks the returned fields.
+Learning checks the document ID against the ready notes for this course. The adapter also skips chunks marked as summaries and drops duplicates. The model chooses lines from the remaining text. Review checks that selection and takes the quote from the source itself. Students can follow the citation back to the PDF. If there is no source, the app suggests a different keyword or another upload.
 
-**What happens when an older request finishes later?** The note list assigns each refresh a sequence number. Only the current response can replace the visible rows. Changing course disposes of the previous workspace.
+### Slide 12, 10:00–11:30
+
+For an exam, Review asks Learning for passages related to the chosen topic. The model proposes important terms that occur in the text. Review builds questions around those terms and keeps the source sentence with the answer. Each question has four choices. When there is too little material for five questions, the service asks for more notes.
+
+The browser only needs the paper ID, the questions and the choices. On submission the service checks the course, student and exam, then compares each selection with the stored answer. A version field prevents two requests from overwriting one another. The graded paper includes the explanation and the passage behind each question.
+
+### Slide 13, 11:30–13:00
+
+The mistake list and the overall score answer different needs. For practice, Review reads the most recent attempts first. It identifies a question by its note ID, wording and correct answer text. That still works if the choices move. Once the latest answer is correct, the question leaves the retry list.
+
+Statistics keeps all attempts. The advice feature can use up to five remaining mistakes to suggest where to focus. I also led backend testing and performance analysis. For the statistics page I narrowed the database query to the four fields we need for submitted papers. D will now explain how the team delivers and runs the services.
+
+## D · DevOps
+
+### Slide 14, 13:00–14:05
+
+I handle delivery and operations. GitHub Actions separates the frontend, Learning and Review jobs, so each team member can see which module needs attention before a merge. The main branch also requires a reviewer’s approval.
+
+Once the change reaches main, the release workflow builds three images and publishes them to GitHub Container Registry. Each line in this manifest identifies a specific image by its digest. Keeping those three entries together tells the deployment host exactly which versions belong to the same release.
+
+### Slide 15, 14:05–15:15
+
+The team’s staging environment runs on a Windows workstation with Docker Desktop and Ubuntu in WSL. Docker Compose describes the services, their networks and persistent storage. The web container serves the Vue application through Nginx. The browser uses that same address for both APIs.
+
+The path chooses the destination. Learning receives course and note requests. Review receives chat and exam requests. Each connects to its own database. With the monitoring profile enabled we have seven containers and five volumes. The volumes keep both databases, the message broker and monitoring data across application updates.
+
+### Slide 16, 15:15–16:30
+
+The host reads a release from WSL. Preview is the default. It shows what would change and checks the current images and resources without switching services. Applying the release requires a separate action. Only the three application containers change. The controller records what it did in a local journal.
+
+The controller checks the home page and both services. If the new version stays unhealthy, it can restore the previous application images. The databases stay in place. An older build that ignores a course deletion flag could reopen archived files, so the rollback target needs to understand the current data format.
+
+### Slide 17, 16:30–17:30
+
+Prometheus collects metrics from Learning and Review separately. Grafana brings them onto one dashboard. The first panels show whether each service is reporting and how long it has been running. The next panels show request volume and separate client errors from server errors.
+
+The response time panels show both the mean and the 95th percentile. The average describes most of the traffic, while P95 helps us notice slower requests. Comparing the two services helps us decide where to look first when the site slows down.
+
+### Slide 18, 17:30–18:00
+
+These ten items support one study workflow. The frontend brings the course together. Learning controls access to shared material. Review uses it for answers and practice. Our release and monitoring tools keep the services running. Together, students can share notes while keeping their questions, mistakes and results private. Thank you.
+
+## Presentation materials
+
+[Course workspace](evidence/shared.png) · [Quoted answer](evidence/citation.png) · [Exam](evidence/quiz.png) · [Results](evidence/stats.png) · [B’s original diagram](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/docs/B-report.md#figure-1--service-boundaries)
