@@ -1,6 +1,18 @@
 # C · 复习服务测试报告与团队证据索引
 
-**12 月 29 日复测。** #25 和 #27 已合并。此次从 `0951279` 开始复测，包含本地离线组题修改。该版本号只标识主线基准，不能用来标识含本地改动的镜像。
+## 12 月 29 日交接
+
+[#29](https://github.com/74tutututu/StudyHub/pull/29) 已合入 `a1e90ae`。[A 在 cfb2987 更新五句样例并复测](https://github.com/74tutututu/StudyHub/blob/9fe7891/docs/frontend/README.md)，含 #29 的离线组合通过 9/9，附加 #31 和 #32 的另一组合通过 10/10。下方配套补丁是此前的联调记录，已有相同修改的分支无需重复应用。
+
+| 负责人 | 代码位置 | 可展示的结果 |
+|---|---|---|
+| C · 选句和异常处理 | [Tutor.answer](../../services/review-service/src/main/java/hub/Tutor.java) 和 [ChatTest](../../services/review-service/src/test/java/hub/ChatTest.java) | [空课、模拟超时、五种错误引用](day26.md) |
+| C · 服务端判分、错题与并发交卷 | [Practice](../../services/review-service/src/main/java/hub/Practice.java) 和 [Exam 的版本字段](../../services/review-service/src/main/java/hub/Review.java) | [三账号、两次并发提交、逐题核对及重练](day27.md) |
+| C · 统计查询 | [Exams 与 SubmittedExam](../../services/review-service/src/main/java/hub/Review.java) 和 [统计断言](stats.js) | [同一数据库轮换两版的两轮测试](day26.md) |
+
+## 此前的离线联调背景
+
+下方记录从 `0951279` 开始，包含当时本地离线组题修改。该版本号只标识主线基准。
 
 ## 本轮复测
 
@@ -62,7 +74,8 @@ STUDYHUB_E2E=offline npm test -- tests/submit.offline.spec.ts tests/course.offli
 ## 冻结前联合验收
 
 - [x] 本地隔离副本已通过离线浏览器套件。
-- [ ] A 同步五句测试资料后，在最终合并版本复跑。
+- [x] A 同步五句样例并在候选组合复跑，C 核对本机 live 模式的引用、选项、判分、重练和空课。
+- [ ] A 在最终合并版本复跑浏览器测试。
 - [ ] D 记录实际部署的提交、镜像摘要和两服务模式。A 和 B 用两个学生账号上传并共享真实 PDF，第三人访问应被拒绝。
-- [ ] C 核对引用原句、五道题及选项歧义，确认交卷前不含答案，交卷后错题能清空，空课不编造来源。若只能离线展示，在录屏及报告中注明。
+- [ ] C 在实际演示环境复核当场生成的引用及题目。若只能离线展示，在录屏及报告中注明。
 - [ ] 保存脱敏的时间、版本、实测结果和录屏路径。对照 A 的 7–9 页核对截图，完成计时与断网两轮彩排。
