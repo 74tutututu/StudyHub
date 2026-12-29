@@ -82,6 +82,21 @@ class WeKnoraClientTest {
   }
 
   @Test
+  void missingChunkTypeIsNotProofOfVerbatimText() {
+    // Legacy hits still need a ready document and nonblank text. Do not infer type from a heading.
+    response = """
+        {"data":[
+          {"knowledge_id":"other","content":"Outside this course."},
+          {"knowledge_id":"doc","content":"  "},
+          {"knowledge_id":"doc","content":"# Summary\\nUntyped passage."},
+          {"knowledge_id":"doc","chunk_type":" Summary ","content":"Generated passage."}]}
+        """;
+    var expected = List.of(new WeKnoraClient.Source("lecture.pdf", "# Summary\nUntyped passage.", 17L));
+    assertEquals(expected, client.search(7, "UDP", false));
+    assertEquals(expected, client.search(7, "UDP", true));
+  }
+
+  @Test
   void summaryAloneProvidesNoEvidence() {
     response = """
         {"data":[{"knowledge_id":"doc","chunk_type":"summary","content":"Generated text."}]}
