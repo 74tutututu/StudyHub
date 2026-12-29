@@ -126,8 +126,107 @@ class ExamTest {
     var offline = new Tutor(new org.springframework.mock.env.MockEnvironment(), json);
     var error = assertThrows(ResponseStatusException.class, () -> offline.generate("test", List.of()));
     assertEquals(422, error.getStatusCode().value());
-    assertEquals(5, offline.generate("test", List.of(note)).size());
+    var sparse = assertThrows(ResponseStatusException.class,
+        () -> offline.generate("test", List.of(note)));
+    assertEquals(422, sparse.getStatusCode().value());
     verifyNoInteractions(exams);
+  }
+
+  @Test
+  void offlineHandoutHasFiveDistinctStemsWithoutCrossQuestionHints() {
+    var handout = new Source("network.pdf",
+        "TCP uses acknowledgements to support reliable delivery. "
+            + "UDP sends datagrams without a delivery guarantee. "
+            + "DNS maps domain names to IP addresses. "
+            + "HTTP defines requests and responses for web resources. "
+            + "Routers forward packets between networks.", 17);
+    var paper = Tutor.offline(List.of(handout, handout));
+    assertEquals(5, paper.size());
+    assertEquals(5, paper.stream().map(Question::question).distinct().count());
+    for (var q : paper) {
+      var key = q.options().get(q.correctAnswer());
+      assertEquals(4, new HashSet<>(q.options()).size());
+      assertTrue(paper.stream().noneMatch(other ->
+          other.question().toLowerCase(Locale.ROOT).contains(key.toLowerCase(Locale.ROOT))));
+      String stem = q.question().split(" · ")[1];
+      assertEquals(List.of(key), q.options().stream()
+          .filter(o -> handout.text().contains(stem.replace("____", o))).toList());
+    }
+  }
+
+  @Test
+  void offlineClassroomUsesTheSameChoicesAsTheBrowserHandoutCheck() throws Exception {
+    var lines = List.of(
+        "TCP uses acknowledgements to support reliable delivery.",
+        "UDP sends datagrams without a delivery guarantee.",
+        "DNS maps domain names to IP addresses.",
+        "HTTP defines requests and responses for web resources.",
+        "Routers forward packets between networks.");
+    var sources = lines.stream().map(line -> new Source("transport.txt", line, 17)).toList();
+    assertEquals(422, assertThrows(ResponseStatusException.class,
+        () -> Tutor.offline(sources.subList(0, 1))).getStatusCode().value());
+    when(tutor.context(7, "Bearer student", "TCP", true)).thenReturn(new Context(8, sources));
+    when(tutor.generate("TCP", sources)).thenCallRealMethod();
+    when(exams.save(any())).thenAnswer(call -> {
+      Exam saved = call.getArgument(0);
+      saved.id = 31L;
+      exam.questions = saved.questions;
+      return saved;
+    });
+    var response = send("", "{\"query\":\"TCP\"}").andExpect(status().isOk()).andReturn().getResponse();
+    var questions = json.readTree(response.getContentAsByteArray()).get("questions");
+    assertEquals(5, questions.size());
+    var answers = json.createArrayNode();
+    for (var q : questions) {
+      assertEquals(2, q.size());
+      String stem = q.get("question").asText().split(" · ", 2)[1];
+      int answer = -1;
+      for (int i = 0; i < 4; i++) {
+        if (lines.contains(stem.replace("____", q.get("options").get(i).asText()))) {
+          assertEquals(-1, answer);
+          answer = i;
+        }
+      }
+      assertTrue(answer >= 0);
+      answers.add(answers.isEmpty() ? (answer + 1) % 4 : answer);
+    }
+    send("/31", answers.toString()).andExpect(status().isOk()).andExpect(jsonPath("$.score").value(4));
+  }
+
+  @Test
+  void offlineRepeatedStemsDoNotCreateAnAmbiguousPaper() {
+    var repeated = new Source("notes", "Alpha belongs here. Bravo belongs here. "
+        + "Charlie belongs here. Delta belongs here. Echo belongs here.", 17);
+    assertEquals(422, assertThrows(ResponseStatusException.class,
+        () -> Tutor.offline(List.of(repeated))).getStatusCode().value());
+  }
+
+  @Test
+  void offlinePunctuationVariantsCannotMakeFiveQuestions() {
+    var lines = List.of("Alpha belongs here.", "Bravo belongs here!", "Charlie belongs here?",
+        "Delta belongs here！", "Echo belongs here。");
+    var separate = lines.stream().map(s -> new Source("demo", s, 17)).toList();
+    var together = List.of(new Source("demo", String.join(" ", lines), 17));
+    for (var sources : List.of(separate, together))
+      assertEquals(422, assertThrows(ResponseStatusException.class,
+          () -> Tutor.offline(sources)).getStatusCode().value());
+  }
+
+  @Test
+  void punctuationVariantsShareAStemEvenWithEnoughUnrelatedOptions() {
+    var lines = List.of("Alpha belongs here.", "Bravo belongs here？", "Charlie is third.",
+        "Delta is fourth.", "Echo is fifth.", "Foxtrot is sixth!");
+    var facts = new LinkedHashMap<String, Source>();
+    var keys = json.createArrayNode();
+    for (String line : lines) {
+      facts.put(line, new Source("notes", line, 17));
+      keys.add(line.split(" ")[0]);
+    }
+    var paper = Tutor.buildPaper("test", lines, facts, keys);
+    assertEquals(5, paper.size());
+    assertEquals(1, paper.stream().filter(q -> q.question().contains("belongs here")).count());
+    assertEquals("Foxtrot is sixth!", paper.get(4).source().text());
+    assertEquals("原文：Foxtrot is sixth!", paper.get(4).explanation());
   }
 
   @Test
@@ -169,7 +268,7 @@ class ExamTest {
     }
     var lines = List.copyOf(facts.keySet());
     facts.put("Additional supporting context.",
-        new Source("extra.pdf", "Additional supporting context. BRAVO is used\nfor task 0.", 18));
+        new Source("extra.pdf", "Additional supporting context. BRAVO is used\nfor task 0 ！？Next.", 18));
     var paper = Tutor.buildPaper("test", lines, facts, keys);
     assertEquals(Set.of("Alpha", "Charlie", "Delta", "Echo"), Set.copyOf(paper.get(0).options()));
   }

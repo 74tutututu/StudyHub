@@ -1,0 +1,44 @@
+8fcf4d43cff79da852e6b677d2b9e2ce13dc912b feat(review): ground citations and five-question exams in course notes and validate submissions
+
+diff --git a/services/review-service/src/main/java/hub/Practice.java b/services/review-service/src/main/java/hub/Practice.java
+index 15d1fa7..a07c3d9 100644
+--- a/services/review-service/src/main/java/hub/Practice.java
++++ b/services/review-service/src/main/java/hub/Practice.java
+@@ -9,0 +10,4 @@ import java.util.*;
++import org.springframework.dao.OptimisticLockingFailureException;
++import org.springframework.http.converter.HttpMessageNotReadableException;
++import org.springframework.web.bind.MethodArgumentNotValidException;
++import org.springframework.web.bind.MissingRequestHeaderException;
+@@ -34,0 +39,18 @@ class Practice {
++  @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
++  @ResponseStatus(BAD_REQUEST)
++  Map<?, ?> invalidRequest() {
++    return Map.of("message", "请检查请求格式，主题应为 1 至 500 个字符");
++  }
++
++  @ExceptionHandler(MissingRequestHeaderException.class)
++  @ResponseStatus(UNAUTHORIZED)
++  Map<?, ?> missingToken() {
++    return Map.of("message", "请先登录");
++  }
++
++  @ExceptionHandler(OptimisticLockingFailureException.class)
++  @ResponseStatus(CONFLICT)
++  Map<?, ?> alreadySubmitted() {
++    return Map.of("message", "试卷已提交，请查看成绩");
++  }
++
+@@ -102 +124 @@ class Practice {
+-      @RequestBody List<Integer> answers)
++      @RequestBody JsonNode answers)
+@@ -107 +129 @@ class Practice {
+-            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
++            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "找不到这份试卷"));
+@@ -109,2 +131 @@ class Practice {
+-    if (answers.size() != json.readTree(exam.questions).size()
+-        || answers.stream().anyMatch(a -> a == null || a < 0 || a > 3))
++    if (!answers.isArray() || answers.size() != json.readTree(exam.questions).size())
+@@ -111,0 +133,3 @@ class Practice {
++    for (var answer : answers)
++      if (!answer.isInt() || answer.intValue() < 0 || answer.intValue() > 3)
++        throw new ResponseStatusException(BAD_REQUEST, "每题请选择一个选项，编号为 0 至 3 的整数");

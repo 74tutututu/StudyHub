@@ -1,6 +1,6 @@
 # C · 第七天演示卡
 
-本地排练版本基于 b1e14dc，包含 24–26 日尚未提交的修改。以下为个人后端演示，团队版本号待合并后填写。
+本页保留基于 b1e14dc 的个人后端排练结果。脚本和记录已随 25b5935 进入 #27，在 0951279 合入 main。该提交尚未确认为团队部署版本。团队展示请按[第 7–9 页讲稿](defence.md)计时。
 
 ## 现场顺序（4 分 30 秒）
 
@@ -43,4 +43,4 @@ PASS: empty course, no fabricated sources, generation rejected (422)
 
 直接打开 [英文离线演示](offline.html)，说明 “This is a standalone simulation using fictional notes and browser-side scoring.” 展开来源，点击 Start quiz，按 **B、C、B、D、B** 作答，得到 4/5。重练第三题选 A，显示 1/1，累计 5/6，待练清空。Empty course 展示空态。Restart 清空进度。该文件内含样例答案，仅供演示。真实服务端保密性以 HTTP 验收为准。
 
-证据索引：[24 日三账号与并发](day24.md) · [25 日错题与基线](day25.md) · [26 日对比](day26.md) · [AI 记录](../ai4se/c-review.md)。团队网页、部署和录屏尚待联合验收。
+证据索引：[24 日三账号与并发](day24.md) · [25 日错题与基线](day25.md) · [26 日对比](day26.md) · [AI 记录](../ai4se/c-review.md)。A 的录屏使用本地离线服务，团队站点的在线验收见[待办清单](verification.md)。

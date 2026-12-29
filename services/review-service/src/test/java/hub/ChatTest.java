@@ -102,6 +102,23 @@ class ChatTest {
   }
 
   @Test
+  void liveAndOfflinePreserveSqlParametersAndSplitRealQuestions() throws Exception {
+    String sql = "Prepared statements bind ? placeholders safely.";
+    var notes = List.of(new Source("jdbc.txt", sql + " Why use transactions? "
+        + "Indexes speed up searches! Cursors fetch rows. Constraints validate data.", 17));
+    selection = "{\"terms\":[\"Prepared\",\"transactions\",\"Indexes\",\"Cursors\",\"Constraints\"]}";
+    for (var paper : List.of(Tutor.offline(notes), tutor.generate("Prepared", notes))) {
+      assertEquals(5, paper.size());
+      var first = paper.get(0);
+      assertEquals(sql, first.question().split(" · ", 2)[1]
+          .replace("____", first.options().get(first.correctAnswer())));
+      assertEquals("原文：" + sql, first.explanation());
+      assertEquals(notes.get(0), first.source());
+      assertTrue(paper.stream().anyMatch(q -> q.explanation().equals("原文：Why use transactions?")));
+    }
+  }
+
+  @Test
   void modelTermsMustComeFromTheRetrievedNotes() throws Exception {
     var notes = List.of(new Source("transport.pdf",
         "UDP preserves datagram boundaries. TCP provides ordered delivery. "
