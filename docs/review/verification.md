@@ -10,9 +10,42 @@
 | C · 服务端判分、错题与并发交卷 | [Practice](../../services/review-service/src/main/java/hub/Practice.java) 和 [Exam 的版本字段](../../services/review-service/src/main/java/hub/Review.java) | [三账号、两次并发提交、逐题核对及重练](day27.md) |
 | C · 统计查询 | [Exams 与 SubmittedExam](../../services/review-service/src/main/java/hub/Review.java) 和 [统计断言](stats.js) | [同一数据库轮换两版的两轮测试](day26.md) |
 
-### WeKnora 删除和检索回归
+<a id="joint-33-11"></a>
 
-本机隔离库中使用三个临时账号。课主上传一份新的 PDF 副本，等到 READY 后让同课成员下载并与上传字节比对。仅操作本轮新建的测试资料。
+### 12/29 · #33 与 #11 联合验证
+
+在独立目录导出 [#33 的 1b7688f](https://github.com/74tutututu/StudyHub/commit/1b7688f11d737d1d051ddcf58b659f1f04f48aa1) 和 [#11 的 ea7ff0d](https://github.com/74tutututu/StudyHub/commit/ea7ff0debc1afcaf0d86fd5c808aee043de69c31) 的临时合并树。无文本冲突。树对象为 `42837e916a4a7f126f45aebfd5a1631df1d70e6f`，没有合并远端分支。两个服务都从这棵树重新构建。
+
+在包含两个提交的仓库执行以下 PowerShell 命令复现。需要 Docker、JDK、Maven 及 Python 的 requests 依赖。本机使用 Temurin 24 和缓存的 Maven 依赖，构建时另加 `-o`。
+
+```powershell
+$tree = git merge-tree --write-tree 1b7688f ea7ff0d
+if ($LASTEXITCODE -ne 0 -or $tree -ne '42837e916a4a7f126f45aebfd5a1631df1d70e6f') { throw 'Check merge inputs' }
+$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+git archive -o "$dir/joint.tar" $tree services docs/review
+tar -xf "$dir/joint.tar" -C $dir
+mvn -B -ntp -f "$dir/services/learning-service" verify
+mvn -B -ntp -f "$dir/services/review-service" verify
+python -B "$dir/docs/review/test_rehearsal.py"
+```
+
+| 检查 | 本机结果 |
+|---|---|
+| Learning | 29/29，含 WeKnoraClientTest 7 项、RetrievalTest 3 项和 WorkerTest 7 项。使用 HTTP 替身覆盖建库、上传、轮询期间归档及重试写入，验证解析期限、课程隔离和缺少类型时的兼容行为 |
+| Review | 36/36，ChatTest 13 项、ExamTest 23 项。两个模块均无失败、错误或跳过 |
+| 演示检查脚本 | 11/11，离线验证引用及试题匹配逻辑 |
+
+**另用真实服务验证 HTTP 流程。** 在独立 PostgreSQL 17 容器上以 live 模式启动两个 JAR，连接本机 WeKnora 和 Ollama。依照 [单页流程](day27.md) 使用 day24.run 创建三账号和新课程，以 day27.check_answer 和 check_paper 对照 PDF，并用 day25.exercise 重练。
+
+1. 共享 PDF 成功，非成员被拒绝。问答引文 3/3、试题原句 5/5 匹配 PDF。并发交卷返回 200 和 409，仅保存一份。首卷答对 1/5，模型建议非空，待练 4 → 1 → 0，累计 5/10。
+2. 普通成员删除课主笔记返回 403，课主删除返回 200，重复删除 404。新问答无来源，新出卷返回 422。已交卷历史仍可读取。
+3. 在这门测试课程上调用 `DELETE /api/courses/{id}`，普通成员收到 403，课主收到 200。归档后，使用原课主和成员各自的原令牌请求课程检索、问答、统计及出卷，八次均为 403。此处检验归档后的访问权限，索引中途归档由上面的 WorkerTest 覆盖。
+
+本次联合验证限于上述后端组合，浏览器测试另列版本。未测试旧版回滚或团队部署环境。
+
+### WeKnora 删除和检索回归（联合验证前）
+
+原始删除回归使用 Learning `62f513e`、Review `8eaf364`。本机隔离库中使用三个临时账号。课主上传一份新的 PDF 副本，等到 READY 后让同课成员下载并与上传字节比对。仅操作本轮新建的测试资料。
 
 | 操作 | 结果 |
 |---|---|
@@ -20,7 +53,7 @@
 | 课主删除，随后同课成员重新下载 | 删除 200，下载 404，笔记列表和课程检索为空，再次删除 404 |
 | 根据本轮数据库映射查验 WeKnora | 文档查询 404，同一检索请求中该文档命中数为 0 |
 
-执行 `mvn -B -ntp -f services/learning-service verify`，本机使用缓存加 `-o`。事务测试 1 项、[WeKnoraClientTest](../../services/learning-service/src/test/java/hub/WeKnoraClientTest.java) 6 项通过。新增测试覆盖远程删除失败时保留本地笔记、纯摘要和混合命中。修复后的 [PDF 对照](day27.md) 另行复测。
+过滤修复版 `36faf2d` 执行 `mvn -B -ntp -f services/learning-service verify`，本机使用缓存加 `-o`。事务测试 1 项、[WeKnoraClientTest](../../services/learning-service/src/test/java/hub/WeKnoraClientTest.java) 6 项通过。新增测试覆盖远程删除失败时保留本地笔记、纯摘要和混合命中。修复后的 [PDF 对照](day27.md) 另行复测。
 
 ### Chrome 连接本机真实检索和模型
 
