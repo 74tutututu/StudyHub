@@ -10,7 +10,7 @@
 
 | 页码 | 讲者与证据 |
 | --- | --- |
-| 1–7 | 第 2 页从考前复习的三个问题切入。第 3 页按[设计讨论](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/ai4se/02-design.md)区分团队需求、AI 建议与团队取舍。第 4 页先画出 [Vue 工作区](../../frontend/src/courses/Workspace.vue)的组件关系，再讲课内切换和跨课切换的区别。第 5–7 页讲引用组件、错题与统计两个视图、交卷后找回成绩。[学生录屏](evidence/student.mp4)使用离线检索。 |
+| 1–7 | 第 2 页从软件工程课程中的知识复用解释选题。第 3 页展示同一套讲义如何支持[引用问答和出题](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md)，以及如何根据错题给出[复习建议](https://github.com/74tutututu/StudyHub/blob/a1e90ae/services/review-service/src/main/java/hub/Statistics.java)。第 4 页先画出 [Vue 工作区](../../frontend/src/courses/Workspace.vue)的组件关系，再讲课内切换和跨课切换的区别。第 5–7 页讲引用组件、错题与统计两个视图、交卷后找回成绩。[学生录屏](evidence/student.mp4)使用离线检索。 |
 | 8–10 | B 的[服务架构、数据库和上传事务](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#4-architecture-and-storage)来自 #11。第 8 页直接渲染 [B 的 Figure 1](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/B-report.md#figure-1--service-boundaries)，第 9–10 页展示核心表关系与 Swagger 调用、JMS 和 JTA 的[故障对照](https://github.com/74tutututu/StudyHub/blob/f19e00a/docs/evidence/B09-results.md)。 |
 | 11–13 | C 演示 SE4AI。[PR #33 的本机复测](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day27.md)过滤了带摘要标记的结果。并发交卷返回 200 和 409，只保存一份成绩。[统计接口首次对照](https://github.com/74tutututu/StudyHub/blob/a1e90ae/docs/review/day26.md)吞吐量提高 4.6%，P95 增加 0.04 毫秒。[单页讲义复测](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/docs/review/day26.md)吞吐量提高 0.6%，P95 降低 0.43 毫秒。 |
 | 14–18 | D 的[部署与监控证据](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md)涵盖合并拦截、12 月 27 日部署及隔离恢复。99.9 秒来自隔离演练。第 17 页取自 12 月 21 日低负载窗口。第 18 页由 D 总结全组成果。 |

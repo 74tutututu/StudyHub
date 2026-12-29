@@ -26,7 +26,7 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <select id="round" aria-label="Practice round">
 <option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
 </select></header>
-<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE design</a><a href="StudyHub-Slides.pdf#page=4" target="_blank">Vue frontend</a><a href="StudyHub-Slides.pdf#page=8" target="_blank">Service architecture</a><a href="StudyHub-Slides.pdf#page=18" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE in StudyHub</a><a href="StudyHub-Slides.pdf#page=4" target="_blank">Vue frontend</a><a href="StudyHub-Slides.pdf#page=8" target="_blank">Service architecture</a><a href="StudyHub-Slides.pdf#page=18" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
 <section>
 <div id="target"></div>
 <time id="clock">00:00</time>
@@ -73,7 +73,7 @@ showQuestions()
 </main>
 <script>
 const slots=[
- ["A",240,"1–7","Start with Chen’s three questions and the AI design suggestion. Explain the Vue workspace, then citations, retries and score recovery.","Why give each course a knowledge base? What happens to an unfinished exam when Chen switches tabs or changes courses?"],
+ ["A",240,"1–7","Explain why the team chose knowledge reuse and how the product supports it. Explain the Vue workspace, then citations, retries and score recovery.","How do the same notes support answers, quizzes and individual feedback? What happens to unfinished work when students switch courses?"],
  ["B",270,"8–10","Trace both service routes and the membership key. Explain Swagger, JMS and JTA rollback.","What happened to the file and the queue message after a forced rollback?"],
  ["C",270,"11–13","Check the UDP answer and summary filter. Explain the 200/409 result and compare both k6 runs.","How could a model cite the lecture and still get UDP length wrong?"],
  ["D",300,"14–18","Show CI, the deployment, isolated recovery and the low-load dashboard. Close with the ten verified bonus items.","Why could a healthy rollback expose a deleted course? Use slide 18 to find the evidence."]

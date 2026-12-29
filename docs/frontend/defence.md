@@ -6,7 +6,7 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 | Speaker | Time | Slides | Demonstration |
 | --- | --- | --- | --- |
-| A | 0:00–4:00 | 1–7 | Start with the student’s questions and the AI-assisted design choice. Explain the Vue workspace before walking through citations, retries and submission recovery. |
+| A | 0:00–4:00 | 1–7 | Explain why software engineering students need a shared AI knowledge base and how they can reuse course material. Explain the Vue workspace before walking through citations, retries and submission recovery. |
 | B | 4:00–8:30 | 8–10 | Trace the two APIs, the membership check and the database and queue transaction. |
 | C | 8:30–13:00 | 11–13 | Check a live answer against the source, grade the offline example and compare the two k6 runs. |
 | D | 13:00–18:00 | 14–18 | Show a blocked merge, a deployment, a recovery drill and monitoring. Close with the ten verified items. |
@@ -16,17 +16,15 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 ### Slide 1, 0:00–0:15
 
-Imagine you have twenty minutes before a networking exam. Your classmates have shared several PDFs. You need to find what your lecturer said and decide what to practise first.
+StudyHub is an AI knowledge base for courses. We chose a problem in software engineering education. How can a team share technical knowledge while each member checks their own understanding?
 
 ### Slide 2, 0:15–0:50
 
-Chen wants to review TCP. Which file should he open? Lin has already shared the handout in their course. Can he trust the answer? He can expand the quotation and compare it with the PDF. What should he practise? He got four questions right out of five, so he can spend his remaining time on the one he missed. Lin can share the same handout without seeing Chen’s mistakes.
+We chose knowledge reuse as our focus for AI for software engineering, or AI4SE. In a software engineering course, technical knowledge is spread across lecture notes. Sharing the files still leaves three tasks. Students have to locate the relevant passage, check whether an answer agrees with the course, and work out what they still need to practise. A course gives us a common set of sources and a reason to personalise the practice.
 
 ### Slide 3, 0:50–1:30
 
-We used AI for software engineering, or AI4SE, when deciding how to organise the material. Our team wanted classmates to share notes and check sources. We had already chosen WeKnora for retrieval. The AI assistant suggested giving each course its own knowledge base.
-
-We adopted that idea. Students have to choose a course first, but a question about Java now uses that course’s reading. We checked this offline with two courses. After we removed the student from one, the other still worked. That decision also shaped the frontend.
+The product brings AI into the work of reading, checking and reusing technical material. WeKnora retrieves passages from the current course. The model selects evidence that students can compare with the original PDF. It also identifies terms for a five-question quiz. After grading, the model uses missed questions to suggest what to review. The course library belongs to the group. Questions, scores and retries stay private. That distinction carries through to the frontend.
 
 ### Slide 4, 1:30–2:15
 
@@ -34,23 +32,23 @@ We adopted that idea. Students have to choose a course first, but a question abo
 
 I organised the Vue frontend around the selected course. App handles sign-in and course selection. It gives the course ID to Workspace. Four components provide five tabs because the mistake list and statistics share StudyProgress. A common API client sends the login token with each request.
 
-Suppose Chen checks a note halfway through a quiz. I keep ExamPanel mounted when he switches tabs, so his answers survive. If he switches courses, the app warns him about unfinished work. After confirmation, Vue creates a new workspace keyed by course ID.
+I keep ExamPanel mounted when students switch tabs within a course. They can check their notes without losing answers. Before a course change, the app warns them about unfinished work. After confirmation, Vue creates a new workspace keyed by course ID.
 
 ### Slide 5, 2:15–2:50
 
 *Expand the TCP citation and have the [handout](../../frontend/tests/fixtures/network-notes.pdf) ready.*
 
-I wanted Chen to check a claim without losing his place. Here the TCP answer shows a filename. One click expands the passage about acknowledgements. Chen can download the full PDF if he needs context. I reused this interaction in chat, graded papers and the mistake list. If the source is incomplete, the component shows a warning. This recording uses offline search.
+A citation should be easy to inspect without leaving the answer. The filename expands to reveal the quoted passage. Students can download the full PDF for context. I reused this interaction in chat, graded papers and the mistake list. If the source is incomplete, the component shows a warning. This recording uses offline search.
 
 ### Slide 6, 2:50–3:25
 
 *Point to the empty mistake list and the 83% figure.*
 
-I split the same study record into two views. The mistake list tells Chen what to do next. Selecting retry asks Workspace to open ExamPanel with just the missed question. When the result arrives, the next progress view loads fresh data. Statistics keeps both attempts. Four out of five plus one out of one gives five out of six. That is why an empty mistake list can sit beside 83 percent.
+I split the same study record into two views. The mistake list shows which questions still need work. Selecting retry asks Workspace to open ExamPanel with just the missed question. When the result arrives, the next progress view loads fresh data. Statistics keeps both attempts. Four out of five plus one out of one gives five out of six. That is why an empty mistake list can sit beside 83 percent.
 
 ### Slide 7, 3:25–4:00
 
-What if Chen submits his paper and the reply never arrives? The server may already have saved it. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, Chen keeps his selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
+What happens if the grading response never arrives? The server may already have saved it. I block repeat clicks while we wait. If the reply is lost, the frontend searches the history for this exam ID. If it finds nothing, students keep their selections and can try again. We used Playwright to drop the reply and put a newer score first. We still recovered the right grade. B will show how the services check who can read the course.
 
 ## Speaker handoffs and questions
 
@@ -74,7 +72,7 @@ Practice [seven questions in English and Chinese](rehearse.html#questions). Slid
 - **13:55–15:10** Show the separate [release manifest](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/ghcr-release.png). The monitoring profile ran seven containers with five volumes. On 27 December D deployed `0951279` after digest and database restore checks. Five HTTP checks passed.
 - **15:10–16:25** The [isolated recovery drill](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence.md#isolated-recovery-and-scheduling) measured 99.9 seconds from HTTP 503 to confirmed recovery of `475f69d`. A separate version change exposed a deleted course to three accounts. Check how the earlier version handles stored data before using it for rollback.
 - **16:25–17:35** Read the [21 December dashboard](https://github.com/74tutututu/StudyHub/blob/62f513e/docs/devops/evidence/grafana.png). If using the 19-second monitoring clip, include it in this slot. The clip shows a later window. Keep the measurements separate.
-- **17:35–18:00** Point to the ten engineering items. Use the contributor and slide columns to answer follow-up questions. Close with the student benefit. Lin and Chen can share a handout, check a passage and practise independently.
+- **17:35–18:00** Point to the ten engineering items. Use the contributor and slide columns to answer follow-up questions. Close with the student benefit. Students can share notes, check sources and practise independently.
 
 ### Questions on AI and testing
 
