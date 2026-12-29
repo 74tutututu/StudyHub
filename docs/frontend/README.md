@@ -6,16 +6,17 @@
 
 [英文 PPT](StudyHub.pptx) · [英文 PDF](StudyHub-Slides.pdf) · [中文 PPT](StudyHub-zh-CN.pptx) · [中文 PDF](StudyHub-Slides-zh-CN.pdf) · [七道双语答辩题](rehearse.html#questions)
 
-两版各 18 页，页码和讲者备注逐页对应。产品截图和原始测试记录保留原文。PowerPoint 分为 A、B、C、D 四节。按[英文讲稿](defence.md)讲 18 分钟，留 2 分钟切换。封面暂用 A、B、C、D 占位，提交时在私有副本填入姓名和学号后重新导出 PDF。
+两版各 21 页，分为 A、B、C、D 四节。按[英文讲稿](defence.md)安排 18 分 40 秒，另留 80 秒切换，20 分钟展示结束后再答问。公开版封面仅保留 A、B、C、D，姓名和学号仅放在私有提交版。
 
 | 页码 | 分工和讲解重点 |
 | --- | --- |
-| 1–7 | A 保留产品开场。第 4 页讲 [Vue 工作区](../../frontend/src/courses/Workspace.vue)和接口调用，第 5–7 页展示账号、课程、笔记、问答、考试、错题重练和统计。 |
-| 8–10 | B 用[原始架构图](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/docs/B-report.md#figure-1--service-boundaries)介绍服务边界和 OpenAPI，接着讲 JWT、课程权限、数据表、笔记存储与 [JMS 和 JTA](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/services/learning-service/src/main/java/hub/Notes.java)。 |
-| 11–13 | C 讲 [WeKnora 适配器](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/services/learning-service/src/main/java/hub/WeKnoraClient.java)和 [Review 服务](https://github.com/74tutututu/StudyHub/tree/c4cfdc2/services/review-service/src/main/java/hub)，从引用问答讲到出题、判分、错题、统计与查询优化。 |
-| 14–18 | D 讲 [Actions 与 GHCR](https://github.com/74tutututu/StudyHub/blob/f2b450b/.github/workflows/publish.yml)、[预发布环境](https://github.com/74tutututu/StudyHub/blob/f2b450b/docker-compose.yml)、Nginx、部署回滚和监控，第 18 页汇总全组十项加分项。 |
+| 1–8 | A 保留产品开场。第 4 页讲 [Vue 工作区](../../frontend/src/courses/Workspace.vue)和接口调用，第 5–8 页展示账号、课程管理、笔记、问答、考试、错题重练和统计。 |
+| 9–11 | B 用[原始架构图](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/docs/B-report.md#figure-1--service-boundaries)介绍服务边界和 OpenAPI，接着讲 JWT、课程权限、数据表、笔记存储与 [JMS 和 JTA](https://github.com/74tutututu/StudyHub/blob/ea7ff0d/services/learning-service/src/main/java/hub/Notes.java)。 |
+| 12–14 | C 讲 [WeKnora 适配器](https://github.com/74tutututu/StudyHub/blob/c4cfdc2/services/learning-service/src/main/java/hub/WeKnoraClient.java)和 [Review 服务](https://github.com/74tutututu/StudyHub/tree/c4cfdc2/services/review-service/src/main/java/hub)，从引用问答讲到出题、判分、错题、统计与查询优化。 |
+| 15–18 | D 讲 [Actions 与 GHCR](https://github.com/74tutututu/StudyHub/blob/f2b450b/.github/workflows/publish.yml)、[预发布环境](https://github.com/74tutututu/StudyHub/blob/f2b450b/docker-compose.yml)、Nginx、部署回滚和监控。 |
+| 19–21 | D 代表全组讲 AI 任务和核验、跨成员协作、实际问题与修复，再列出十项工程加分项和展示页码。 |
 
-本版对照[成员分工](../StudyHub-四人分工与工作流程.md)和各开发分支，讲者备注附对应代码链接。B 的课程管理和 C 的摘要过滤来自各自分支，不能据此推断线上版本。学生录屏使用离线检索。具体测试记录保留在工程文档中。
+分工见[协作说明](../StudyHub-四人分工与工作流程.md)。讲者备注包含各页的代码和资料链接。[课程管理](https://github.com/74tutututu/StudyHub/pull/31)已合入 A 分支，截图来自前端预览。学生录屏使用离线检索，保留原始中文界面，现场用英文讲解。第 20 页复盘 [#29](https://github.com/74tutututu/StudyHub/pull/29)、[#11](https://github.com/74tutututu/StudyHub/pull/11) 和 [#31](https://github.com/74tutututu/StudyHub/pull/31)。
 
 ## 12 月 29 日 · 离线出卷与交卷联调
 
