@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyHub rehearsal</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f7ff;color:#1b2346;font:17px/1.5 Arial,sans-serif;margin:0}
+main{max-width:980px;margin:auto;padding:5vh 5vw}
+header,nav,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+header{justify-content:space-between}
+a,h2{color:#3047c7}
+h1{font-size:26px}h2{font-size:22px;margin:12px 0}
+section{background:white;padding:4%;border:1px solid #d9dff4;border-radius:18px;margin:18px 0}
+time{display:block;font-size:clamp(50px,12vw,104px);line-height:1.2;font-weight:bold;font-variant-numeric:tabular-nums}
+button,select{padding:10px 16px;font:inherit;border:1px solid #c6ceef;border-radius:9px;background:white;color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+#play{background:#354edf;color:white}#clock.late{color:#b2391d}
+progress{width:100%;height:18px;accent-color:#354edf}
+video{width:100%;background:#151b36;border-radius:10px;max-height:60vh}
+summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
+#questions{margin:1em 0}#questions p{margin:.35em 0 1em}details:target{scroll-margin-top:1em}
+</style>
+<main>
+<header><h1>StudyHub rehearsal</h1>
+<select id="round" aria-label="Practice round">
+<option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
+</select></header>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE in StudyHub</a><a href="StudyHub-Slides.pdf#page=4" target="_blank">Vue frontend</a><a href="StudyHub-Slides.pdf#page=9" target="_blank">Service architecture</a><a href="StudyHub-Slides.pdf#page=19" target="_blank">AI oversight</a><a href="StudyHub-Slides.pdf#page=20" target="_blank">Collaboration</a><a href="StudyHub-Slides.pdf#page=21" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<section>
+<div id="target"></div>
+<time id="clock">00:00</time>
+<progress max="900" value="0" aria-label="Total presentation time"></progress>
+<h2 id="speaker"></h2>
+<p id="cue"></p>
+<div class="controls">
+<button id="play">Start</button><button id="next" disabled>Next speaker</button><button id="reset">Reset</button>
+</div>
+<ol id="record"></ol>
+<button id="save" disabled>Save times</button>
+</section>
+<details id="questions">
+<summary>C · Seven practice questions / <span lang="zh-CN">七道双语答辩题</span></summary>
+<ol>
+  <li><strong>How does the adapter keep courses separate?</strong> Each course has a knowledge base. Learning checks the remote document ID against ready notes in the current course.
+    <p lang="zh-CN"><strong>如何避免跨课程检索？</strong> 每门课关联独立知识库。Learning 还会用当前课程中已就绪的笔记核对远端文档编号。</p></li>
+  <li><strong>Why does Review call Learning?</strong> Learning holds the current membership list. A signed token alone cannot tell whether someone still belongs to the course.
+    <p lang="zh-CN"><strong>Review 为什么要访问 Learning？</strong> Learning 管理当前成员名单，登录令牌只能识别用户身份。</p></li>
+  <li><strong>How does Review handle concurrent submissions?</strong> It checks whether the paper has been submitted and uses a version field to prevent conflicting updates.
+    <p lang="zh-CN"><strong>并发交卷时怎样避免覆盖成绩？</strong> 服务端核对交卷状态，用版本字段识别并发写入。</p></li>
+  <li><strong>What if the course has no relevant notes?</strong> Review suggests changing the query or uploading notes. A full quiz requires enough material for five questions.
+    <p lang="zh-CN"><strong>没有相关讲义时如何处理？</strong> 页面提示更换关键词或补充资料。生成整份试卷需要足够的原文来组成五道题。</p></li>
+  <li><strong>How are missed questions identified?</strong> The note ID, question text and correct answer text stay the same when the options move.
+    <p lang="zh-CN"><strong>选项打乱后怎样识别同一道题？</strong> 错题按笔记编号、题干和正确答案文本匹配。</p></li>
+  <li><strong>Why can a cleared retry list coexist with a lower score?</strong> The list uses the latest attempt per question. Accuracy includes all submitted answers.
+    <p lang="zh-CN"><strong>错题本清空后，累计正确率为什么仍可能低于 100%？</strong> 错题本只看每道题最近一次作答，累计正确率保留所有作答。</p></li>
+  <li><strong>How does the statistics query avoid unnecessary work?</strong> It selects the ID, submission time, questions and answers for the current student’s submitted papers in this course.
+    <p lang="zh-CN"><strong>统计查询如何减少读取量？</strong> 只查当前学生在本课已交试卷的编号、交卷时间、题目和作答内容。</p></li>
+</ol>
+</details>
+<script>
+function showQuestions() {
+  if (location.hash === '#questions') document.getElementById('questions').open = true
+}
+addEventListener('hashchange', showQuestions)
+showQuestions()
+</script>
+<details>
+<summary>Slide 7 · Play the 37-second student recording</summary>
+<p>Recorded with local Java services and keyword search. The invitation code is hidden.</p>
+<video src="evidence/student.mp4" preload="metadata" controls playsinline></video>
+</details>
+</main>
+<script>
+const slots=[
+ ["A",190,"1–8","Introduce the course library and the Vue workspace. Play the 37-second clip on slide 7 and return to slide 8 at 2:50.","Show the course tabs and explain how the browser preserves answers."],
+ ["B",220,"9–11","Use the architecture diagram to explain JWT, course membership, storage, JMS and JTA.","Follow an upload from the course page to the indexing worker."],
+ ["C",220,"12–14","Follow a question through WeKnora and Review. Explain grading, the mistake list and statistics.","Explain how the same record produces a retry list and a cumulative score."],
+ ["D",270,"15–21","Show GitHub Actions, GHCR, Compose, Nginx, rollback and Grafana. Play the 19-second clip on slide 18. At 13:10, cover AI oversight, peer review and the ten highlights.","Explain how a rollback keeps the databases and why version compatibility matters."]
+]
+const el=id=>document.getElementById(id)
+const fmt=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(n).padStart(2,"0")).join(":")
+let index=0,elapsed=0,at=null,results=[]
+function current(){return elapsed+(at===null?0:(performance.now()-at)/1000)}
+function draw(){
+ const total=current(),start=results.reduce((s,r)=>s+r,0),used=total-start
+ const slot=slots[index]
+ el("clock").textContent=fmt(total)
+ el("clock").classList.toggle("late",total>=900||!!slot&&used>slot[1])
+ document.querySelector("progress").value=total
+ el("target").textContent="15:00 including both clips  /  20:00 limit  /  Q&A follows"
+ el("speaker").textContent=slot?slot[0]+"   ·   Slides "+slot[2]+"   ·   "+fmt(used)+" of "+fmt(slot[1]):"Round complete"
+ el("cue").textContent=slot?slot[3+el("round").selectedIndex]:total>900?"Over the 15-minute target by "+fmt(total-900):"Time left in the 15-minute plan: "+fmt(900-total)
+ el("play").textContent=at===null?(elapsed?"Resume":"Start"):"Pause"
+ el("play").disabled=!slot
+ el("round").disabled=!!total||at!==null
+ el("next").disabled=at===null
+ el("next").textContent=index===3?"Finish":"Next speaker"
+ el("save").disabled=!!slot
+}
+el("play").onclick=()=>{elapsed=current();at=at===null?performance.now():null;draw()}
+el("next").onclick=()=>{
+ const total=current()
+ const value=total-results.reduce((s,r)=>s+r,0)
+ results.push(value)
+ const li=document.createElement("li")
+ li.textContent=slots[index][0]+"  "+fmt(value)+" / "+fmt(slots[index][1])
+ el("record").append(li)
+ if(++index===slots.length){elapsed=total;at=null}
+ draw()
+}
+el("reset").onclick=()=>{
+ if((results.length||current())&&!confirm("Clear these rehearsal times?"))return
+ index=elapsed=0;at=null;results=[];el("record").replaceChildren();draw()
+}
+el("save").onclick=()=>{
+ const a=document.createElement("a")
+ const txt=[el("round").value,new Date().toISOString(),el("record").innerText,"Total "+fmt(elapsed)].join("\n")
+ a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}))
+ a.download="studyhub-round-"+(el("round").selectedIndex+1)+".txt"
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+el("round").onchange=draw
+draw();setInterval(draw,200)
+</script>
+</html>
