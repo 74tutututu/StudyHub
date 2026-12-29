@@ -48,6 +48,18 @@ class WeKnoraClient {
     return id;
   }
 
+  // Lock only for the duration of each SQL statement. A concurrent archive takes the
+  // same course row for update, so a late write must recheck deleted_at after waiting.
+  static final String ACTIVE_TASK =
+      " where id=? and state in ('QUEUED','PENDING')"
+          + " and exists (select 1 from courses c where c.id=notes.course"
+          + " and c.deleted_at is null for share)";
+
+  private boolean active(long id) {
+    return Boolean.TRUE.equals(
+        db.queryForObject("select exists(select 1 from notes" + ACTIVE_TASK + ")", Boolean.class, id));
+  }
+
   synchronized void process(long id) throws Exception {
     var rows =
         db.queryForList(
@@ -67,7 +79,8 @@ class WeKnoraClient {
         }
       } else text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
       if (text.isBlank()) throw new IllegalArgumentException("Empty text");
-      db.update("update notes set state='READY',body=? where id=?", text.replace("\0", ""), id);
+      db.update(
+          "update notes set state='READY',body=?" + ACTIVE_TASK, text.replace("\0", ""), id);
       return;
     }
     String kb = (String) n.get("kb"), remote = (String) n.get("remote_id");
@@ -88,7 +101,8 @@ class WeKnoraClient {
                           env.getRequiredProperty("SUMMARY_ID")))
                   .retrieve()
                   .body(JsonNode.class));
-      db.update("update courses set kb=? where id=?", kb, n.get("course"));
+      if (db.update("update courses set kb=? where id=? and deleted_at is null", kb, n.get("course"))
+          == 0) return;
     }
     if (remote == null) {
       var form = new LinkedMultiValueMap<String, Object>();
@@ -99,6 +113,7 @@ class WeKnoraClient {
               return name;
             }
           });
+      if (!active(id)) return;
       remote =
           remoteId(
               api.post()
@@ -109,19 +124,21 @@ class WeKnoraClient {
     }
     // Persist once, including legacy uploads. Polls and restarts must not reset the clock.
     if (n.get("parse_deadline") == null) {
-      db.update(
-          "update notes set remote_id=?, parse_deadline=now()+? * interval '1 second' where id=?"
-              + " and parse_deadline is null",
-          remote,
-          parseTimeoutSeconds,
-          id);
+      int saved =
+          db.update(
+              "update notes set remote_id=?, parse_deadline=now()+? * interval '1 second'"
+                  + ACTIVE_TASK
+                  + " and parse_deadline is null",
+              remote,
+              parseTimeoutSeconds,
+              id);
+      if (saved == 0) return;
     } else if (db.update(
-            "update notes set state='FAILED' where id=? and parse_deadline<=now() and state in"
-                + " ('PENDING','QUEUED')",
-            id)
+            "update notes set state='FAILED'" + ACTIVE_TASK + " and parse_deadline<=now()", id)
         > 0) {
       return;
     }
+    if (!active(id)) return;
     String status =
         api.get()
             .uri("/knowledge/{id}", remote)
@@ -139,8 +156,8 @@ class WeKnoraClient {
     db.update(
         """
         update notes set state=case when parse_deadline<=now() then 'FAILED' else ? end,
-        due=least(parse_deadline,now()+interval '5 seconds') where id=?
-        """,
+        due=least(parse_deadline,now()+interval '5 seconds')
+        """ + ACTIVE_TASK,
         state,
         id);
   }

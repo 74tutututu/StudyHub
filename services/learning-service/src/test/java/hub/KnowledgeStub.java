@@ -15,7 +15,38 @@ class KnowledgeStub implements AutoCloseable {
   volatile int errors;
   volatile String status = "completed";
   volatile String hits = "";
-  volatile CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(0);
+
+  enum Stage {
+    CREATE,
+    UPLOAD,
+    POLL
+  }
+
+  private volatile Stage blocked;
+  volatile boolean timedOut;
+  volatile CountDownLatch entered = new CountDownLatch(0), release = new CountDownLatch(0);
+
+  void block(Stage stage) {
+    entered = new CountDownLatch(1);
+    release = new CountDownLatch(1);
+    timedOut = false;
+    blocked = stage;
+  }
+
+  private void pause(Stage stage) throws IOException {
+    if (blocked != stage) return;
+    entered.countDown();
+    try {
+      if (!release.await(15, TimeUnit.SECONDS)) {
+        timedOut = true;
+        throw new IOException("gate timeout");
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IOException(e);
+    }
+  }
+
   private final HttpServer server;
 
   KnowledgeStub() throws IOException {
@@ -36,24 +67,21 @@ class KnowledgeStub implements AutoCloseable {
       exchange.getRequestBody().transferTo(OutputStream.nullOutputStream());
       var path = exchange.getRequestURI().getPath();
       String data;
-      if (path.endsWith("/knowledge-bases"))
+      if (path.endsWith("/knowledge-bases")) {
         data = "{\"id\":\"kb" + libraries.incrementAndGet() + "\"}";
-      else if (path.endsWith("/knowledge/file"))
+        pause(Stage.CREATE);
+      } else if (path.endsWith("/knowledge/file")) {
         data = "{\"id\":\"doc" + uploads.incrementAndGet() + "\"}";
-      else if (path.endsWith("/hybrid-search")) data = "[" + hits + "]";
+        pause(Stage.UPLOAD);
+      } else if (path.endsWith("/hybrid-search")) data = "[" + hits + "]";
       else if (path.matches("/api/v1/knowledge/doc[0-9]+")) {
         if (exchange.getRequestMethod().equals("DELETE")) {
           exchange.sendResponseHeaders(204, -1);
           return;
         }
-        entered.countDown();
-        try {
-          if (!release.await(15, TimeUnit.SECONDS)) throw new IOException("gate timeout");
-        } catch (InterruptedException e) {
-          Thread.currentThread().interrupt();
-          throw new IOException(e);
-        }
-        if (polls.incrementAndGet() <= errors) {
+        int poll = polls.incrementAndGet();
+        pause(Stage.POLL);
+        if (poll <= errors) {
           exchange.sendResponseHeaders(503, -1);
           return;
         }

@@ -56,8 +56,8 @@ class Worker {
           .warn("Index task {} failed: {}", id, ex.getClass().getSimpleName());
       db.update(
           "update notes set state=case when attempts>=2 then 'FAILED' else 'PENDING'"
-              + " end,attempts=attempts+1,due=now()+? * interval '1 millisecond' where id=? and"
-              + " state in ('QUEUED','PENDING')",
+              + " end,attempts=attempts+1,due=now()+? * interval '1 millisecond'"
+              + WeKnoraClient.ACTIVE_TASK,
           retryMs,
           id);
     }

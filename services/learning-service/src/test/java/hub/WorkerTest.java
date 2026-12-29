@@ -83,8 +83,7 @@ class WorkerTest extends HttpTestBase {
     var user = register("owner");
     var c = course(user);
     int uploads = stub.uploads.get();
-    stub.entered = new CountDownLatch(1);
-    stub.release = new CountDownLatch(1);
+    stub.block(KnowledgeStub.Stage.POLL);
     stub.errors = 0;
     long id;
     try {
@@ -113,6 +112,46 @@ class WorkerTest extends HttpTestBase {
     duplicate(id);
     assertEquals(0, db.queryForObject("select count(*) from notes where id=?", Integer.class, id));
     assertEquals(uploads + 1, stub.uploads.get());
+  }
+
+  Map<String, Object> indexingFields(long id) {
+    return db.queryForMap(
+        "select c.kb,n.remote_id,n.parse_deadline,n.state,n.attempts,n.due,n.body"
+            + " from notes n join courses c on c.id=n.course where n.id=?",
+        id);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"CREATE,0,0,0", "UPLOAD,0,1,0", "POLL,0,1,1", "POLL,1,1,1"})
+  void archiveDuringIndexingStopsFurtherWork(
+      KnowledgeStub.Stage stage, int errors, int uploads, int polls) throws Exception {
+    var owner = register("owner");
+    var c = course(owner);
+    int previousLibraries = stub.libraries.get();
+    int previousUploads = stub.uploads.get();
+    stub.polls.set(0);
+    stub.errors = errors;
+    stub.block(stage);
+    long id;
+    Map<String, Object> before;
+    try {
+      id = upload(owner, c, "archive.txt", "test".getBytes(), 200).required("id").asLong();
+      assertTrue(stub.entered.await(5, TimeUnit.SECONDS));
+      assertFalse(observed.transactionActive);
+      call(owner, "DELETE", c.path(), null, 200);
+      before = indexingFields(id);
+      assertEquals("QUEUED", before.get("state"));
+    } finally {
+      stub.release.countDown();
+    }
+    // Wait for acknowledgement of both the blocked delivery and a post-archive duplicate.
+    duplicate(id);
+    assertAll(
+        () -> assertFalse(stub.timedOut, "archive must finish before the HTTP response"),
+        () -> assertEquals(previousLibraries + 1, stub.libraries.get()),
+        () -> assertEquals(previousUploads + uploads, stub.uploads.get()),
+        () -> assertEquals(polls, stub.polls.get()),
+        () -> assertEquals(before, indexingFields(id)));
   }
 
   @ParameterizedTest
