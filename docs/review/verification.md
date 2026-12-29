@@ -22,6 +22,18 @@
 
 执行 `mvn -B -ntp -f services/learning-service verify`，本机使用缓存加 `-o`。事务测试 1 项、[WeKnoraClientTest](../../services/learning-service/src/test/java/hub/WeKnoraClientTest.java) 6 项通过。新增测试覆盖远程删除失败时保留本地笔记、纯摘要和混合命中。修复后的 [PDF 对照](day27.md) 另行复测。
 
+### Chrome 连接本机真实检索和模型
+
+使用 [A 的 e81629f](https://github.com/74tutututu/StudyHub/blob/e81629f/frontend/tests/course.offline.spec.ts)、本分支 `36faf2d` 的 Learning 和 #29 的 Review。两个 Java 服务均以 live 模式连接本机 WeKnora 和 Ollama，数据库使用独立 PostgreSQL 容器。本机 Vite 将 `/api`、`/review` 转发到 18081、18082，并将 `/health/learning` 和 `/health/review` 分别转到这两个服务的 `/actuator/health`。
+
+在 A 的前端目录设置 `STUDYHUB_E2E=site`、`STUDYHUB_EXPECT_MODE=live`、`STUDYHUB_TEST_ORIGIN=http://127.0.0.1:5173` 和 `PW_CHANNEL=chrome`，执行 Playwright 的 `test --workers=1`。测试文件名包含 offline，实际走 site/live 分支并断言统计接口的模式。
+
+- 1/1 通过，用例 32.4 秒，含启动共 34.8 秒。该时间覆盖整个用例。
+- 两名学生共享测试 PDF，第三账号对笔记、问答、统计和出卷请求均收到 403。学生提问 TCP，页面引用和回答均包含讲义中的 acknowledgements。
+- 五题交卷前只有题干与选项。按讲义故意答错第一题得到 4/5，查看复习建议并重练 1/1，待练清空，累计 5/6，页面显示 83%。
+
+这次使用前端自带的五句 PDF。此前的录屏仍为离线模式。最终合并版本、#11 的改动以及部署站点的 Nginx 路径未在本次组合中验证。
+
 ## 此前的离线联调背景
 
 下方记录从 `0951279` 开始，包含当时本地离线组题修改。该版本号只标识主线基准。
