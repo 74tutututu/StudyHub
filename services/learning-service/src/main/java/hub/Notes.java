@@ -3,6 +3,10 @@ package hub;
 import static hub.Courses.uid;
 import static org.springframework.http.HttpStatus.*;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.*;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.security.Principal;
 import java.util.*;
 import org.springframework.http.*;
@@ -43,6 +47,9 @@ class UploadQueue {
   }
 }
 
+@SecurityRequirement(name = "bearerAuth")
+@ApiResponse(responseCode = "401", description = "缺少有效令牌", content = @Content)
+@ApiResponse(responseCode = "403", description = "不是成员或无操作权限", content = @Content)
 @RestController
 @RequestMapping("/api/courses/{id}")
 class Notes {
@@ -58,6 +65,8 @@ class Notes {
     index = i;
   }
 
+  @Operation(summary = "列出课程笔记及处理状态")
+  @ApiResponse(responseCode = "200", description = "笔记数组")
   @GetMapping("/notes")
   List<?> list(Principal p, @PathVariable long id) {
     courses.check(id, p);
@@ -75,6 +84,11 @@ class Notes {
         id);
   }
 
+  @Operation(summary = "上传 PDF、MD 或 TXT，最大 10 MiB")
+  @ApiResponse(responseCode = "200", description = "笔记 id，后台异步解析")
+  @ApiResponse(responseCode = "400", description = "请求字段或文件无效", content = @Content)
+  @ApiResponse(responseCode = "409", description = "资源冲突", content = @Content)
+  @ApiResponse(responseCode = "413", description = "文件或 multipart 请求过大", content = @Content)
   @PostMapping(value = "/notes", consumes = "multipart/form-data")
   Map<?, ?> upload(Principal p, @PathVariable long id, @RequestParam MultipartFile file)
       throws java.io.IOException {
@@ -87,6 +101,9 @@ class Notes {
     return Map.of("id", queue.enqueue(id, uid(p), name, file.getBytes(), false));
   }
 
+  @Operation(summary = "下载课程笔记原文件")
+  @ApiResponse(responseCode = "200", description = "原始字节")
+  @ApiResponse(responseCode = "404", description = "指定课程内找不到文件", content = @Content)
   @GetMapping("/notes/{note}")
   ResponseEntity<byte[]> download(Principal p, @PathVariable long id, @PathVariable long note) {
     courses.check(id, p);
@@ -105,12 +122,18 @@ class Notes {
         .body((byte[]) row.get("content"));
   }
 
+  @Operation(summary = "作者或所有者删除笔记")
+  @ApiResponse(responseCode = "200", description = "已删除")
+  @ApiResponse(responseCode = "404", description = "指定课程内找不到文件", content = @Content)
+  @ApiResponse(responseCode = "409", description = "资源冲突", content = @Content)
   @DeleteMapping("/notes/{note}")
   void delete(Principal p, @PathVariable long id, @PathVariable long note) {
     long owner = courses.check(id, p);
     index.delete(id, note, uid(p), owner);
   }
 
+  @Operation(summary = "设置点赞或收藏状态")
+  @ApiResponse(responseCode = "200", description = "已更新")
   @PostMapping("/notes/{note}/{kind:like|star}")
   void toggle(
       Principal p,
@@ -137,14 +160,18 @@ class Notes {
           id);
   }
 
-  record Query(String query, boolean exam) {}
+  record Query(@Schema(example = "Java") String query, boolean exam) {}
 
+  @Operation(summary = "检索本课程 READY 笔记")
+  @ApiResponse(responseCode = "200", description = "user 和 sources 数组，每项含 title、text、note")
   @PostMapping("/sources")
   Map<?, ?> search(Principal p, @PathVariable long id, @RequestBody Query query) {
     courses.check(id, p);
     return Map.of("user", uid(p), "sources", index.search(id, query.query, query.exam));
   }
 
+  @Operation(summary = "确认成员身份")
+  @ApiResponse(responseCode = "200", description = "当前用户 ID 字段 user")
   @GetMapping("/access")
   Map<?, ?> access(Principal p, @PathVariable long id) {
     courses.check(id, p);

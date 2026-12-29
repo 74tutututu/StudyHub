@@ -25,11 +25,11 @@ class Resources {
   }
 
   @Bean(initMethod = "start", destroyMethod = "stop")
-  BrokerService broker() {
+  BrokerService broker(Environment env) {
     var b = new BrokerService();
-    b.setBrokerName("studyhub");
+    b.setBrokerName(env.getProperty("broker.name", "studyhub"));
     b.setUseJmx(false);
-    b.setDataDirectory("state/broker");
+    b.setDataDirectory(env.getProperty("broker.directory", "state/broker"));
     b.setPersistent(true);
     b.setUseShutdownHook(false);
     return b;

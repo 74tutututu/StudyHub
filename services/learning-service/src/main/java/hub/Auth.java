@@ -3,6 +3,9 @@ package hub;
 import static org.springframework.http.HttpStatus.*;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.*;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
@@ -72,13 +75,35 @@ class Auth {
   }
 
   record Credentials(
-      @Pattern(regexp = "[\\p{L}\\d_-]{2,32}") @NotNull String name,
-      @Size(min = 8, max = 72) @NotBlank String password) {}
+      @Schema(example = "AliceDemo") @Pattern(regexp = "[\\p{L}\\d_-]{2,32}") @NotNull String name,
+      @Schema(
+              format = "password",
+              description = "至少 8 个字符，最多 72 个 UTF-8 字节",
+              example = "ChangeMe123")
+          @Size(min = 8, max = 72)
+          @NotBlank
+          String password) {
+    @AssertTrue(message = "密码超过 72 字节")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isWithinByteLimit() {
+      return password == null
+          || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+  }
 
+  // The default MVC validation warning includes the rejected field value.
+  @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+  @ResponseStatus(BAD_REQUEST)
+  Map<String, Object> invalidCredentials() {
+    return Map.of("status", 400, "error", "Bad Request");
+  }
+
+  @Operation(summary = "注册并签发 8 小时令牌")
+  @ApiResponse(responseCode = "200", description = "id、name 和 token")
+  @ApiResponse(responseCode = "400", description = "请求字段或文件无效", content = @Content)
+  @ApiResponse(responseCode = "409", description = "资源冲突", content = @Content)
   @PostMapping("/register")
   Map<String, Object> register(@RequestBody @Valid Credentials c) {
-    if (c.password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-      throw new ResponseStatusException(BAD_REQUEST, "密码超过 72 字节");
     if (db.update(
             "insert into users(name,hash) values (?,?) on conflict do nothing",
             c.name,
@@ -87,6 +112,10 @@ class Auth {
     return login(c);
   }
 
+  @Operation(summary = "登录并获取令牌")
+  @ApiResponse(responseCode = "200", description = "id、name 和 token")
+  @ApiResponse(responseCode = "400", description = "请求字段或文件无效", content = @Content)
+  @ApiResponse(responseCode = "401", description = "用户名或密码错误", content = @Content)
   @PostMapping("/login")
   Map<String, Object> login(@RequestBody @Valid Credentials c) {
     var rows = db.queryForList("select * from users where name=?", c.name);

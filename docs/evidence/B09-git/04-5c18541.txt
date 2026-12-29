@@ -1,0 +1,224 @@
+commit 5c1854144976e3ae695584f9e0f2b3a4b479a548
+test(learning): prove XA commit and rollback with independent observers (Refs #6)
+
+diff --git a/docs/ai4se/07-B05.md b/docs/ai4se/07-B05.md
+new file mode 100644
+index 0000000..793f91b
+--- /dev/null
++++ b/docs/ai4se/07-B05.md
+@@ -0,0 +1,27 @@
++# B05 · Refs #6
++
++**提示**　“拆分正例、回滚与重复处理，避免写死主键和测试顺序。”
++
++**AI 答复与取舍**　复用独立课程夹具。禁用消费，通过 DriverManager 新连接和真实 Consumer 观察结果。首次编译因 JMS 和 Java 的同名异常失败，改用明确导入。另在 WorkerTest 探测同步 HTTP 客户端入口，无活动 Spring 事务，阻塞期间可读到已提交记录。不向 HTTP 接口添加模拟参数。
++
++**复现与自测**　运行 TransactionTest 的 commitBoth 和 rollbackBoth。为什么需要 XA？本地事务只能控制一个资源，Atomikos 通过 XA 协调 PostgreSQL 和 ActiveMQ。max_prepared_transactions 允许数据库保留已准备事务。实测摘录如下，未测试崩溃恢复。
++
++```text
++commit: rows 0 -> 1, index.notes payload 11, no extra message
++rollback after send: rows 1 -> 1 (kept 11), no message within 1000 ms
++```
++
++## 本地验证
++
++仓库根运行 `mvn -B -f services/learning-service verify`。JDK 21，Docker，PostgreSQL 16，嵌入式 ActiveMQ。以下为本次完整模块结果。
++
++```text
++Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 hub.AuthTest
++Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 hub.CoursesTest
++Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 hub.NotesTest
++Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 hub.TransactionTest
++Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 hub.WorkerTest
++Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
++```
++
++提交与 CI 在推送后按 B05 回填到 docs/evidence/。人工验收留给 B。
+diff --git a/docs/evidence/B04.md b/docs/evidence/B04.md
+new file mode 100644
+index 0000000..bfe057c
+--- /dev/null
++++ b/docs/evidence/B04.md
+@@ -0,0 +1 @@
++- B04 · [`8c057869`](https://github.com/74tutututu/StudyHub/commit/8c057869d011e9340482cb1d3c33a11ed39eebd5) · [Actions 50703496303](https://github.com/74tutututu/StudyHub/actions/runs/50703496303) success · Learning Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+diff --git a/services/learning-service/src/test/java/hub/TransactionTest.java b/services/learning-service/src/test/java/hub/TransactionTest.java
+index 5ddff5f..b07fdac 100644
+--- a/services/learning-service/src/test/java/hub/TransactionTest.java
++++ b/services/learning-service/src/test/java/hub/TransactionTest.java
+@@ -4,0 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
++import jakarta.jms.Connection;
++import jakarta.jms.JMSException;
++import jakarta.jms.MessageConsumer;
++import jakarta.jms.Session;
++import java.sql.DriverManager;
++import java.util.*;
+@@ -9,22 +14,0 @@ import org.springframework.beans.factory.annotation.Autowired;
+-import org.springframework.boot.test.context.SpringBootTest;
+-import org.springframework.jdbc.core.JdbcTemplate;
+-import org.springframework.test.context.*;
+-import org.testcontainers.containers.PostgreSQLContainer;
+-
+-@org.springframework.test.annotation.DirtiesContext
+-@SpringBootTest(properties = {"worker=false", "JWT_SECRET=[TEST_KEY]"})
+-class TransactionTest {
+-  static final PostgreSQLContainer<?> pg =
+-      new PostgreSQLContainer<>("postgres:16-alpine")
+-          .withUsername("learning")
+-          .withCommand("postgres", "-c", "max_prepared_transactions=100");
+-
+-  @DynamicPropertySource
+-  static void config(DynamicPropertyRegistry r) {
+-    pg.start();
+-    String broker = "test-" + java.util.UUID.randomUUID();
+-    r.add("broker.name", () -> broker);
+-    r.add("broker.directory", () -> "target/" + broker);
+-    r.add("DB_URL", pg::getJdbcUrl);
+-    r.add("DB_PASSWORD", pg::getPassword);
+-  }
+@@ -32 +16 @@ class TransactionTest {
+-  @Autowired JdbcTemplate db;
++class TransactionTest extends HttpTestBase {
+@@ -35,0 +20,4 @@ class TransactionTest {
++  User user;
++  Course course;
++  Connection connection;
++  MessageConsumer consumer;
+@@ -37,21 +25,29 @@ class TransactionTest {
+-  @Test
+-  void rollbackCommitAndRedelivery() throws Exception {
+-    db.update("insert into users(name,hash) values('test','test')");
+-    db.update("insert into courses(title,owner,code) values('test',1,'test')");
+-    try (var con =
+-            new ActiveMQConnectionFactory(broker.getVmConnectorURI() + "?create=false")
+-                .createConnection();
+-        var session = con.createSession(false, 1);
+-        var consumer = session.createConsumer(session.createQueue("index.notes"))) {
+-      con.start();
+-      byte[] bytes = "JMS delivers events".getBytes();
+-      assertThrows(IllegalStateException.class, () -> uploads.enqueue(1, 1, "a.txt", bytes, true));
+-      assertEquals(0, db.queryForObject("select count(*) from notes", Integer.class));
+-      assertNull(consumer.receive(500));
+-      long id = uploads.enqueue(1, 1, "a.txt", bytes, false);
+-      assertEquals("" + id, consumer.receive(2000).getBody(String.class));
+-      index.process(id);
+-      index.process(id);
+-      assertEquals(1, index.search(1, "JMS", false).size());
+-      assertTrue(index.search(1, "absent", false).isEmpty());
+-      assertTrue(index.search(2, "JMS", false).isEmpty());
++  @BeforeEach
++  void setup() throws Exception {
++    user = register("Owner");
++    course = course(user);
++    connection =
++        new ActiveMQConnectionFactory(broker.getVmConnectorURI() + "?create=false")
++            .createConnection();
++    var session = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
++    consumer = session.createConsumer(session.createQueue("index.notes"));
++    connection.start();
++    assertNull(consumer.receive(200));
++    assertTrue(visible().isEmpty());
++  }
++
++  @AfterEach
++  void close() throws JMSException {
++    if (connection != null) connection.close();
++  }
++
++  List<Long> visible() throws Exception {
++    try (var independent =
++            DriverManager.getConnection(pg.getJdbcUrl(), pg.getUsername(), pg.getPassword());
++        var query = independent.prepareStatement("select id from notes where course=?")) {
++      query.setLong(1, course.id());
++      try (var rows = query.executeQuery()) {
++        List<Long> ids = new ArrayList<>();
++        while (rows.next()) ids.add(rows.getLong(1));
++        return ids;
++      }
+@@ -59,0 +56,42 @@ class TransactionTest {
++
++  long commit() throws Exception {
++    long id =
++        uploads.enqueue(
++            course.id(), user.id(), "saved.txt", "JMS delivers events".getBytes(), false);
++    assertEquals(List.of(id), visible());
++    var message = consumer.receive(3000);
++    assertNotNull(message);
++    assertEquals(Long.toString(id), message.getBody(String.class));
++    assertNull(consumer.receive(500));
++    System.out.printf("commit: rows 0 -> 1, index.notes payload %d, no extra message%n", id);
++    return id;
++  }
++
++  @Test
++  void commitBoth() throws Exception {
++    commit();
++  }
++
++  @Test
++  void rollbackBoth() throws Exception {
++    long previous = commit();
++    var failure =
++        assertThrows(
++            IllegalStateException.class,
++            () -> uploads.enqueue(course.id(), user.id(), "rollback.txt", new byte[] {1}, true));
++    assertEquals("rollback demo", failure.getMessage());
++    assertEquals(List.of(previous), visible());
++    assertNull(consumer.receive(1000));
++    System.out.printf(
++        "rollback after send: rows 1 -> 1 (kept %d), no message within 1000 ms%n", previous);
++  }
++
++  @Test
++  void duplicateProcessing() throws Exception {
++    long id = commit();
++    index.process(id);
++    index.process(id);
++    assertEquals(1, index.search(course.id(), "JMS", false).size());
++    assertTrue(index.search(course.id(), "absent", false).isEmpty());
++    assertTrue(index.search(course(user).id(), "JMS", false).isEmpty());
++  }
+diff --git a/services/learning-service/src/test/java/hub/WorkerTest.java b/services/learning-service/src/test/java/hub/WorkerTest.java
+index 219ef5e..ef7f7af 100644
+--- a/services/learning-service/src/test/java/hub/WorkerTest.java
++++ b/services/learning-service/src/test/java/hub/WorkerTest.java
+@@ -14,0 +15,5 @@ import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.TestConfiguration;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Primary;
++import org.springframework.core.env.Environment;
++import org.springframework.jdbc.core.JdbcTemplate;
+@@ -16,0 +22,2 @@ import org.springframework.test.context.*;
++import org.springframework.transaction.support.TransactionSynchronizationManager;
++import org.springframework.transaction.support.TransactionTemplate;
+@@ -18,0 +26,25 @@ class WorkerTest extends HttpTestBase {
++  // Observe the worker thread before entering the synchronous HTTP client.
++  @TestConfiguration
++  static class Probe {
++    @Bean
++    @Primary
++    ObservedClient observedClient(JdbcTemplate db, Environment env) {
++      return new ObservedClient(db, env);
++    }
++  }
++
++  static class ObservedClient extends WeKnoraClient {
++    volatile boolean transactionActive = true;
++
++    ObservedClient(JdbcTemplate db, Environment env) {
++      super(db, env);
++    }
++
++    @Override
++    synchronized void process(long id) throws Exception {
++      transactionActive = TransactionSynchronizationManager.isActualTransactionActive();
++      super.process(id);
++    }
++  }
++
++  @Autowired ObservedClient observed;
+@@ -22 +54 @@ class WorkerTest extends HttpTestBase {
+-  @Autowired org.springframework.transaction.support.TransactionTemplate tx;
++  @Autowired TransactionTemplate tx;
+@@ -62,0 +95,2 @@ class WorkerTest extends HttpTestBase {
++      assertFalse(observed.transactionActive);
++      // A second connection can see the committed note while remote parsing is blocked.
