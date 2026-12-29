@@ -1,5 +1,5 @@
-[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.553 s -- in hub.ChatTest
-[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.561 s -- in hub.ExamTest
-[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.077 s -- in hub.ChatTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.710 s -- in hub.ExamTest
+[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Finished at: 2026-12-28T21:53:28+08:00
+[INFO] Finished at: 2026-12-29T10:07:41+08:00

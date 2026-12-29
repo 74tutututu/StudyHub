@@ -181,7 +181,7 @@ class Tutor {
     if (model == null) return offline(sources);
     var facts = new LinkedHashMap<String, Source>();
     for (var source : sources) {
-      for (String part : source.text().split("(?<=[。！？])|\\R(?=\\s*[•【])|(?<=[.!?])\\s+")) {
+      for (String part : LIVE_SENTENCES.split(source.text())) {
         String fact = part.replaceAll("\\s+", " ").strip().replaceFirst("^•\\s*", "");
         if (fact.length() >= 12 && fact.length() <= 180 && !fact.contains("____")
             && fact.matches(".*[。！？.!?]$"))
@@ -295,10 +295,14 @@ class Tutor {
     throw new IllegalArgumentException();
   }
 
-  // Compare stems and restored sentences with the same rules, keeping the cited text intact.
-  // Keep internal dots in names, versions and addresses.
+  // A standalone '?' inside a sentence may be a SQL parameter, not a question mark.
+  private static final String SENTENCE_BREAK = "(?<=[。！？])|(?<=[.!])\\s+|(?<=\\S\\?)\\s+";
+  private static final Pattern LIVE_SENTENCES = Pattern.compile(SENTENCE_BREAK + "|\\R(?=\\s*[•【])");
+  private static final Pattern OFFLINE_SENTENCES = Pattern.compile(SENTENCE_BREAK + "|\\R");
+
+  // Keep standalone parameters during comparison too. Always ignore terminal punctuation.
   private static final Pattern SENTENCE_END =
-      Pattern.compile(" *(?:[。！？]+|[.!?]+(?= |$))+");
+      Pattern.compile("[。！？]+|[.!?]+$|(?<!\\s)[.!?]+(?= )");
 
   private static String normalize(String text) {
     String folded = text.replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
@@ -319,7 +323,7 @@ class Tutor {
     var seen = new HashSet<String>();
     var pattern = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{2,}|[\\p{IsHan}]{2,5}");
     for (var source : sources) {
-      for (var part : source.text().split("\\R|(?<=[。！？])|(?<=[.!?])\\s+")) {
+      for (var part : OFFLINE_SENTENCES.split(source.text())) {
         String line = part.strip();
         if (!line.isBlank() && !line.contains("____") && seen.add(normalize(line)))
           facts.put(line, source);

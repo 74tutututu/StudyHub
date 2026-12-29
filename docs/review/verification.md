@@ -1,6 +1,6 @@
 # C · 复习服务测试报告与团队证据索引
 
-**12 月 28 日复测。** #25 和 #27 已合并。此次从 `0951279` 开始复测，包含本地离线组题修改。该版本号只标识主线基准，不能用来标识含本地改动的镜像。
+**12 月 29 日复测。** #25 和 #27 已合并。此次从 `0951279` 开始复测，包含本地离线组题修改。该版本号只标识主线基准，不能用来标识含本地改动的镜像。
 
 ## 本轮复测
 
@@ -8,9 +8,9 @@
 
 | 范围 | 结果 | 主要断言 |
 |---|---|---|
-| [ChatTest](../../services/review-service/src/test/java/hub/ChatTest.java) | 12 通过 | 拒绝无权限请求，保留引用编号，非法选择和模型超时不写入历史 |
+| [ChatTest](../../services/review-service/src/test/java/hub/ChatTest.java) | 13 通过 | 拒绝无权限请求，保留引用编号，非法选择和模型超时不写入历史 |
 | [ExamTest](../../services/review-service/src/test/java/hub/ExamTest.java) | 23 通过 | 出卷字段、交卷输入、并发冲突、错题归属、离线组题与判分 |
-| Maven verify | 35 通过，失败、错误、跳过均为 0 | 生成 Review JAR 和 JaCoCo 报告 |
+| Maven verify | 36 通过，失败、错误、跳过均为 0 | 生成 Review JAR 和 JaCoCo 报告 |
 
 新增用例按 A 的五句网络讲义分别构造五个来源，使用真实离线组题逻辑和 MockMvc，模拟 Learning 返回值与试卷仓储。逐题寻找唯一能还原讲义的选项，故意答错第一题，交卷为 4/5。另一用例把讲义作为重复的整段输入，检查答案不会直接出现在其他题干中。仅一句和重复题干均返回 422。
 
@@ -29,13 +29,15 @@ cd frontend
 STUDYHUB_E2E=offline npm test -- tests/submit.offline.spec.ts tests/course.offline.spec.ts
 ```
 
-### 12 月 28 日 · #29 复测
+### 12 月 29 日 · #29 复测
 
 评审样例中的五句仅主语及句末标点不同。修复前五题均可组出，每题四个选项都有原文支持。现在题干去重与候选还原共用标点归一化规则，保留引用原文。分开输入或组合成一段均返回 422。另测有足够备选句时跳过重复题干并保留原句末尾的感叹号。
 
-本地隔离组合为 A 的 79777fa 加 classroom.patch、B 的 f19e00a、C 的 b8fbc9c 加本次标点修复。使用两个临时 PostgreSQL 17 数据库、两个离线 Java 服务、Vite 和 Chrome。在 frontend 目录设置 STUDYHUB_E2E=offline 和 PW_CHANNEL=chrome，运行 `npm test -- --workers=2 --reporter=list`。
+新增在线（模拟模型）与离线回归测试。核对 Prepared statements bind ? placeholders safely. 的题干可还原完整原句、解释和引用保留原文，随后真正的问句仍单独成题。
 
-[Playwright 结果](verify-browser.txt)共 9 项通过，用时 38.7 秒。包括双账号共享 PDF、非成员拒绝、问答引用、五题交卷与错题重练，另有交卷响应丢失恢复、重复提交定位原试卷和统计刷新三项专项测试。补丁只应用于本地副本，A 的分支仍需同步。这里没有验证团队部署、WeKnora 或在线模型。旧录屏中的具体选项可能与新试卷不同。
+本地隔离组合为 A 的 79777fa 加 classroom.patch、B 的 f19e00a、C 的 32911e2 加本次 SQL 占位符修复。使用两个临时 PostgreSQL 17 数据库、两个离线 Java 服务、Vite 和 Chrome。在 frontend 目录设置 STUDYHUB_E2E=offline 和 PW_CHANNEL=chrome，运行 `npm test -- --workers=2 --reporter=list`。
+
+[Playwright 结果](verify-browser.txt)共 9 项通过，用时 22.4s。包括双账号共享 PDF、非成员拒绝、问答引用、五题交卷与错题重练，另有交卷响应丢失恢复、重复提交定位原试卷和统计刷新三项专项测试。补丁只应用于本地副本，A 的分支仍需同步。这里没有验证团队部署、WeKnora 或在线模型。旧录屏中的具体选项可能与新试卷不同。
 
 ## 历史实测
 
