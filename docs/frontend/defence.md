@@ -16,15 +16,15 @@ Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf).
 
 ### Slide 1, 0:00–0:15
 
-StudyHub is an AI knowledge base for courses. We chose a problem in software engineering education. How can a team share technical knowledge while each member checks their own understanding?
+We built StudyHub because sharing lecture notes is easy. Finding the passage you need and checking whether you understand it takes more work.
 
 ### Slide 2, 0:15–0:50
 
-We chose knowledge reuse as our focus for AI for software engineering, or AI4SE. In a software engineering course, technical knowledge is spread across lecture notes. Sharing the files still leaves three tasks. Students have to locate the relevant passage, check whether an answer agrees with the course, and work out what they still need to practise. A course gives us a common set of sources and a reason to personalise the practice.
+One use of AI in software engineering is helping people make sense of technical documents. That’s the part of AI4SE we chose to explore. In a course, everyone reads the same notes, but each person gets stuck in a different place. We wanted students to be able to ask a question, check the answer against the lecture and then try a few questions on that topic.
 
 ### Slide 3, 0:50–1:30
 
-The product brings AI into the work of reading, checking and reusing technical material. WeKnora retrieves passages from the current course. The model selects evidence that students can compare with the original PDF. It also identifies terms for a five-question quiz. After grading, the model uses missed questions to suggest what to review. The course library belongs to the group. Questions, scores and retries stay private. That distinction carries through to the frontend.
+Here’s how that works in StudyHub. WeKnora retrieves passages from the current course. The model selects evidence that students can compare with the original PDF. It also identifies terms for a five-question quiz. After grading, the model uses missed questions to suggest what to review. The course library belongs to the group. Questions, scores and retries stay private. That distinction carries through to the frontend.
 
 ### Slide 4, 1:30–2:15
 
