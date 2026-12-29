@@ -235,6 +235,8 @@ class WeKnoraClient {
       // Hybrid search can return more than match_count and repeat the same chunk.
       var unique = new LinkedHashSet<Source>();
       for (var hit : hits.path("data")) {
+        // Generated summaries are not verbatim evidence for citations or cloze questions.
+        if ("summary".equalsIgnoreCase(hit.path("chunk_type").asText().strip())) continue;
         var doc = ready.get(hit.path("knowledge_id").textValue());
         String text = hit.path("content").textValue();
         if (doc == null || text == null || text.isBlank()) continue;
