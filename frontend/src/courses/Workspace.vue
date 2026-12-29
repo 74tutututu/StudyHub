@@ -1,87 +1,111 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
-import { Upload, Download, RefreshCw } from "lucide-vue-next";
-import { api, error, download, type Course, type Note } from "../api";
+import { computed, ref } from "vue";
+import {
+  Copy,
+  Files,
+  MessagesSquare,
+  ListChecks,
+  BookmarkCheck,
+  ChartColumn,
+} from "lucide-vue-next";
+import { ElMessage } from "element-plus";
+import { api, error, user, type Course } from "../api";
+import Books from "../Books.vue";
+import CourseSettings from "./CourseSettings.vue";
+import CourseMembers from "./CourseMembers.vue";
+import NoteList from "../notes/NoteList.vue";
+import CourseChat from "../review/CourseChat.vue";
+import ExamPanel from "../review/ExamPanel.vue";
+import StudyProgress from "../review/StudyProgress.vue";
+import "../review/review.css";
+
 const props = defineProps<{ course: Course }>();
-const path = "/api/courses/" + props.course.id + "/notes";
-const notes = ref<Note[]>([]),
-  busy = ref(false);
-const labels: Record<string, string> = {
-  QUEUED: "排队中",
-  PENDING: "解析中",
-  READY: "可检索",
-  FAILED: "解析失败",
-};
-let timer: number | undefined;
-let closed = false;
-async function refresh() {
-  window.clearTimeout(timer);
+const tabs = [
+  { name: "共享笔记", icon: Files },
+  { name: "课程问答", icon: MessagesSquare },
+  { name: "模拟考试", icon: ListChecks },
+  { name: "错题本", icon: BookmarkCheck },
+  { name: "学习统计", icon: ChartColumn },
+] as const;
+const active = ref<string>("共享笔记");
+let navigation = 0;
+async function selectTab(name: string) {
+  const current = ++navigation;
   try {
-    notes.value = await api(path);
-    if (
-      !closed &&
-      notes.value.some((n) => ["PENDING", "QUEUED"].includes(n.state))
-    )
-      timer = window.setTimeout(refresh, 4000);
+    await api("/api/courses/" + props.course.id + "/access");
+    if (current === navigation) active.value = name;
   } catch (e) {
-    error(e);
+    if (current === navigation) error(e);
   }
 }
-onMounted(refresh);
-onUnmounted(() => {
-  closed = true;
-  window.clearTimeout(timer);
-});
-async function upload(e: Event) {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  busy.value = true;
+const exam = ref<InstanceType<typeof ExamPanel>>();
+const pending = computed(() => !!exam.value?.pending);
+defineExpose({ pending });
+const revision = ref(0);
+function retry() {
+  if (!exam.value || exam.value.pending) return;
+  active.value = "模拟考试";
+  exam.value.start(true);
+}
+async function copy(code: string) {
   try {
-    if (file.size > 10 * 1024 * 1024) throw Error("文件大小不能超过 10 MB");
-    const data = new FormData();
-    data.append("file", file);
-    await api(path, data);
-    await refresh();
-  } catch (e) {
-    error(e);
-  } finally {
-    busy.value = false;
-    input.value = "";
+    await navigator.clipboard.writeText(code);
+    ElMessage.success("邀请码已复制");
+  } catch {
+    ElMessage.info("请选择并复制邀请码");
   }
 }
 </script>
 <template>
-  <section>
-    <small>COURSE SPACE</small>
-    <h2>{{ course.title }}</h2>
-    <p v-if="course.code">
-      课程邀请码　<strong>{{ course.code }}</strong>
-    </p>
-    <div class="bar">
-      <h3>共享笔记 · {{ notes.length }}</h3>
-      <button aria-label="刷新列表" @click="refresh"><RefreshCw /></button>
-      <label class="primary"
-        ><Upload />{{ busy ? "上传中…" : "上传笔记"
-        }}<input
-          type="file"
-          hidden
-          accept=".pdf,.md,.txt"
-          :disabled="busy"
-          @change="upload"
-      /></label>
-    </div>
-    <p v-if="!notes.length">
-      暂无笔记。支持 PDF、Markdown 和 TXT，每份最多 10 MB。
-    </p>
-    <article v-for="note in notes" :key="note.id">
-      <div>
-        <b>{{ note.title }}</b>
-        <p>{{ note.name }} · {{ labels[note.state] || note.state }}</p>
+  <section class="workspace">
+    <div class="banner">
+      <small>COURSE SPACE</small>
+      <h2>{{ course.title }}</h2>
+      <div class="course-info">
+        <div v-if="course.code" class="invite">
+          邀请码 <strong>{{ course.code }}</strong>
+          <button
+            aria-label="复制邀请码"
+            class="quiet"
+            @click="copy(course.code)"
+          >
+            <Copy />
+          </button>
+        </div>
+        <CourseMembers :course="course" />
+        <CourseSettings v-if="course.owner === user?.id" :course="course" />
       </div>
-      <button @click="download(course.id, note.id, note.title).catch(error)">
-        <Download />下载
-      </button>
-    </article>
+      <Books />
+    </div>
+    <div class="panel">
+      <nav aria-label="课程功能" class="tabs">
+        <button
+          v-for="tab in tabs"
+          :key="tab.name"
+          :aria-current="active === tab.name ? 'page' : undefined"
+          @click="selectTab(tab.name)"
+        >
+          <component :is="tab.icon" />{{ tab.name }}
+        </button>
+      </nav>
+      <NoteList v-show="active === '共享笔记'" :course="course" />
+      <KeepAlive>
+        <CourseChat v-if="active === '课程问答'" :course="course.id" />
+      </KeepAlive>
+      <ExamPanel
+        ref="exam"
+        v-show="active === '模拟考试'"
+        :course="course.id"
+        @graded="revision++"
+      />
+      <StudyProgress
+        v-if="['错题本', '学习统计'].includes(active)"
+        :key="active + revision"
+        :course="course.id"
+        :wrong-only="active === '错题本'"
+        :pending="pending"
+        @retry="retry"
+      />
+    </div>
   </section>
 </template>

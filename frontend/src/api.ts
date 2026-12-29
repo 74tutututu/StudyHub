@@ -1,11 +1,43 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
+export const mockMode = import.meta.env.DEV && import.meta.env.MODE === "mock";
+export const sessionKey = mockMode ? "studyhub-demo" : "user";
 export type Course = {
   id: number;
   title: string;
   owner: number;
-  code?: string;
+  code?: string | null;
 };
+export const courses = ref<Course[]>([]);
+export function forgetCourse(id: number) {
+  courses.value = courses.value.filter((course) => course.id !== id);
+}
+export async function* coursePages() {
+  for (let page = 0; ; page++) {
+    const batch: Course[] = await api("/api/courses?page=" + page);
+    yield batch;
+    if (batch.length < 50) return;
+  }
+}
+
+async function refreshCourseRole(id: number) {
+  const current = courses.value.find((course) => course.id === id);
+  if (!current) return;
+  // /access confirms membership only. Keep the workspace and its exam mounted.
+  await api("/api/courses/" + id + "/access");
+  for await (const batch of coursePages()) {
+    const latest = batch.find((course) => course.id === id);
+    if (!latest) continue;
+    if (!courses.value.includes(current)) return;
+    const lostOwnership =
+      current.owner === user.value?.id && latest.owner !== current.owner;
+    current.owner = latest.owner;
+    current.code = latest.owner === user.value?.id ? latest.code : null;
+    if (lostOwnership) ElMessage.warning("课程所有者已变更，你仍是课程成员");
+    return;
+  }
+}
+
 export type Note = {
   id: number;
   title: string;
@@ -42,12 +74,37 @@ export type Stats = {
   correct: number;
   mode: string;
 };
-export const user = ref<{ name: string; id: number; token: string } | null>(
-  JSON.parse(sessionStorage.getItem("user") || "null"),
-);
+type Session = { name: string; id: number; token: string };
+function readSession(): Session | null {
+  const raw = sessionStorage.getItem(sessionKey);
+  if (raw === null) return null;
+  try {
+    const value = JSON.parse(raw);
+    if (
+      Number.isSafeInteger(value?.id) &&
+      typeof value.name === "string" &&
+      typeof value.token === "string" &&
+      value.token.trim()
+    )
+      return value;
+  } catch {
+    // A truncated record must not prevent the login form from mounting.
+  }
+  sessionStorage.removeItem(sessionKey);
+  return null;
+}
+export const user = ref(readSession());
 export function logout() {
-  sessionStorage.clear();
+  sessionStorage.removeItem(sessionKey);
   location.reload();
+}
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 export async function api(
   path: string,
@@ -62,11 +119,33 @@ export async function api(
     method,
     headers,
     body: form ? body : JSON.stringify(body),
+    signal: AbortSignal.timeout(95000),
   });
   if (!r.ok) {
     if (r.status === 401 && user.value) logout();
+    const course = path.match(/^\/(?:api\/courses|review)\/(\d+)(?:\/|$)/)?.[1];
+    if (r.status === 403 && course) {
+      // A rejected management action does not necessarily revoke membership.
+      if (["DELETE", "PATCH", "PUT"].includes(method)) {
+        await refreshCourseRole(Number(course));
+      } else if (courses.value.some((c) => c.id === Number(course))) {
+        forgetCourse(Number(course));
+        ElMessage.warning("你已不在该课程中");
+      }
+    }
     const message = (await r.json().catch(() => ({}))).message;
-    throw Error(
+    if (path === "/api/courses/join" && r.status === 404)
+      throw Error("邀请码无效");
+    if (path === "/api/auth/register" && r.status === 409)
+      throw Error("用户名已存在");
+    if (path.endsWith("/notes") && r.status === 409)
+      throw Error("该课程已有同名文件");
+    if (path.endsWith("/owner") && r.status === 400)
+      throw Error("该成员已不可选，请重新打开课程管理");
+    if (method === "DELETE" && r.status === 409 && path.includes("/notes/"))
+      throw Error("笔记暂时无法删除，请稍后重试");
+    throw new ApiError(
+      r.status,
       message ||
         (
           {
@@ -86,8 +165,14 @@ export async function api(
     ? r.json()
     : null;
 }
+export function messageOf(e: unknown) {
+  if (e instanceof DOMException && e.name === "TimeoutError")
+    return "请求超时，请检查服务状态后重试";
+  if (e instanceof TypeError) return "服务连接失败，请稍后再试";
+  return e instanceof Error ? e.message : "网络请求失败";
+}
 export function error(e: unknown) {
-  ElMessage.error(e instanceof Error ? e.message : "网络请求失败");
+  ElMessage.error(messageOf(e));
 }
 export async function download(course: number, note: number, title: string) {
   const link = document.createElement("a");

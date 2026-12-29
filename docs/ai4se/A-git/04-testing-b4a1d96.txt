@@ -1,0 +1,131 @@
+commit b4a1d961a4e924978d5794ec5d978fdce016b7fb
+Date 2026-12-21T07:28:49-06:00
+test(e2e): extend account and access checks and capture the demo
+---
+ frontend/tests/course.offline.spec.ts | 91 ++++++++++++++++++++++++++++++-----
+ 1 file changed, 79 insertions(+), 12 deletions(-)
+
+diff --git a/frontend/tests/course.offline.spec.ts b/frontend/tests/course.offline.spec.ts
+index e05f87a..8de4213 100644
+--- a/frontend/tests/course.offline.spec.ts
++++ b/frontend/tests/course.offline.spec.ts
+@@ -4,0 +5,14 @@ import { readFile } from "node:fs/promises";
++const capture = process.env.STUDYHUB_CAPTURE === "1";
++const pause = (page: Page, ms = 1200) =>
++  capture ? page.waitForTimeout(ms) : Promise.resolve();
++async function frame(page: Page, name: string) {
++  if (!capture) return;
++  await page.evaluate(() => window.scrollTo(0, 0));
++  await pause(page, 400);
++  await page.screenshot({
++    path: "test-results/demo/" + name + ".png",
++    mask: [page.locator(".invite strong")],
++  });
++  await pause(page, 1800);
++}
++
+@@ -6 +20,8 @@ async function register(browser: Browser, role: string) {
+-  const page = await browser.newPage();
++  const size = { width: 1360, height: 900 };
++  const page = await browser.newPage({
++    viewport: size,
++    recordVideo:
++      capture && role === "Chen"
++        ? { dir: "test-results/recording", size }
++        : undefined,
++  });
+@@ -7,0 +29 @@ async function register(browser: Browser, role: string) {
++  if (role === "Lin") await frame(page, "login");
+@@ -14,0 +37,10 @@ async function register(browser: Browser, role: string) {
++  if (role === "Lin") {
++    await button(page, "退出登录").click();
++    await page.getByLabel("用户名").fill(name);
++    await page.getByLabel("密码").fill("wrong-password");
++    await button(page, "登录").click();
++    await expect(page.getByText("账号或密码不正确")).toBeVisible();
++    await page.getByLabel("密码").fill(password);
++    await button(page, "登录").click();
++    await expect(page.getByText("从一门课开始")).toBeVisible();
++  }
+@@ -26 +57,0 @@ test("two students share a PDF and a non-member is refused", async ({
+-  const student = await register(browser, "Chen");
+@@ -47,0 +79,3 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(owner, "upload");
++  await owner.locator("input[type=file]").setInputFiles(file);
++  await expect(owner.getByText("该课程已有同名文件")).toBeVisible();
+@@ -54,0 +89 @@ test("two students share a PDF and a non-member is refused", async ({
++    "/review/" + id + "/exams",
+@@ -59 +94,9 @@ test("two students share a PDF and a non-member is refused", async ({
+-        await fetch(url, { headers: { Authorization: "Bearer " + token } })
++        await fetch(url, {
++          headers: {
++            Authorization: "Bearer " + token,
++            "Content-Type": "application/json",
++          },
++          ...(url.endsWith("/exams")
++            ? { method: "POST", body: JSON.stringify({ query: "TCP" }) }
++            : {}),
++        })
+@@ -63,0 +107,2 @@ test("two students share a PDF and a non-member is refused", async ({
++  const student = await register(browser, "Chen");
++  await pause(student);
+@@ -64,0 +110 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "join");
+@@ -67,0 +114,6 @@ test("two students share a PDF and a non-member is refused", async ({
++  if (capture) {
++    await student
++      .getByLabel("邀请码")
++      .evaluate((input) => input.setAttribute("type", "password"));
++    await student.getByText("邀请码无效").waitFor({ state: "hidden" });
++  }
+@@ -68,0 +121 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -73,0 +127 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "shared");
+@@ -80,0 +135 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -85,0 +141 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "citation");
+@@ -88,0 +145 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -92,0 +150 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -103,0 +162 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "quiz");
+@@ -106,2 +164,0 @@ test("two students share a PDF and a non-member is refused", async ({
+-    "STUDYHUB     /     NETWORKING",
+-    "Networking essentials",
+@@ -113 +169,0 @@ test("two students share a PDF and a non-member is refused", async ({
+-    "Course notes for the two-student practice session",
+@@ -119,4 +175 @@ test("two students share a PDF and a non-member is refused", async ({
+-    const line = q.question
+-      .split(" · ")[1]
+-      .replace(/^\d+\s*/, "")
+-      .replace(/\s+/g, " ");
++    const line = q.question.split(" · ")[1].replace(/\s+/g, " ");
+@@ -128,0 +182,5 @@ test("two students share a PDF and a non-member is refused", async ({
++    await pause(student, 700);
++  }
++  if (!capture) {
++    await button(student, "共享笔记").click();
++    await button(student, "模拟考试").click();
+@@ -130,2 +187,0 @@ test("two students share a PDF and a non-member is refused", async ({
+-  await button(student, "共享笔记").click();
+-  await button(student, "模拟考试").click();
+@@ -141,0 +198 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "grade");
+@@ -142,0 +200 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "retry");
+@@ -148,0 +207 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -150,0 +210 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -152,0 +213 @@ test("two students share a PDF and a non-member is refused", async ({
++  await pause(student);
+@@ -155,0 +217,6 @@ test("two students share a PDF and a non-member is refused", async ({
++  await frame(student, "stats");
++  if (capture) {
++    const recording = student.video()!;
++    await student.close();
++    await recording.saveAs("test-results/demo/student.webm");
++  }

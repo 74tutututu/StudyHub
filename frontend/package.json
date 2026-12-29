@@ -1,6 +1,13 @@
 {
  "name":"studyhub","private":true,"type":"module",
- "scripts":{"dev":"vite","build":"vue-tsc --noEmit && vite build","lint":"eslint src","test":"playwright test"},
+ "scripts":{
+   "dev":"vite",
+   "dev:mock":"vite --mode mock --port 5174 --strictPort",
+   "build":"vue-tsc --noEmit && vite build",
+   "lint":"eslint src",
+   "test":"playwright test",
+   "test:mock":"node --test mock/api.test.mjs"
+ },
  "dependencies":{"vue":"^3.5.13","element-plus":"^2.9.4","lucide-vue-next":"^0.475.0"},
  "devDependencies":{"@playwright/test":"^1.52.0","@vitejs/plugin-vue":"^5.2.3","vite":"^6.2.1","typescript":"~5.8.2","vue-tsc":"^2.2.8","eslint":"^9.22.0","eslint-plugin-vue":"^10.0.0","typescript-eslint":"^8.28.0","prettier":"^3.5.0"}
 }

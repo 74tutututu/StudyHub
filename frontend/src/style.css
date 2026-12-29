@@ -46,9 +46,6 @@ input {
 button,
 .primary,
 .brand,
-.bar,
-header,
-article,
 h3,
 .field {
   display: flex;
@@ -155,58 +152,7 @@ svg {
   background: none;
   color: #354edf;
 }
-.shell {
-  max-width: 1180px;
-  margin: auto;
-  padding: 0 4vw;
-}
-header {
-  padding: 26px 0;
-}
-.brand,
-.bar h3,
-article div {
-  margin-right: auto;
-}
-.grid {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 24px;
-}
-aside,
-section {
-  padding: 28px;
-  background: white;
-  border: 1px solid #e5e8f3;
-  border-radius: 20px;
-}
-aside button {
-  width: 100%;
-  margin-top: 10px;
-  overflow-wrap: anywhere;
-}
-aside form,
-.bar,
-article {
-  border-top: 1px solid #e6e9f1;
-  padding-top: 20px;
-  margin-top: 20px;
-}
-.bar {
-  flex-wrap: wrap;
-}
-article div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-article button {
-  flex-shrink: 0;
-}
 @media (max-width: 760px) {
-  .login,
-  .grid {
-    grid-template-columns: 1fr;
-  }
   .cover {
     padding: 24px 10%;
   }
@@ -216,15 +162,5 @@ article button {
   }
   .login {
     display: block;
-  }
-  .shell {
-    padding-bottom: 20px;
-  }
-  .brand {
-    font-size: 20px;
-  }
-  aside,
-  section {
-    padding: 18px;
   }
 }
