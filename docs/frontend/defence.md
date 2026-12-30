@@ -1,16 +1,16 @@
 # StudyHub demonstration and rehearsal
 
-Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The Chinese [slides with notes](StudyHub-zh-CN.pptx) and [PDF](StudyHub-Slides-zh-CN.pdf) follow the same page numbers. The private submission needs the four names and student IDs in place of A, B, C and D. The [37-second recording](evidence/student.mp4) shows a local Nginx run with the Java services in offline mode. The invitation code is hidden. Open the [rehearsal timer](rehearse.html) locally for the two practice rounds.
+Use [the editable slides](StudyHub.pptx) or [the PDF copy](StudyHub-Slides.pdf). The Chinese [slides with notes](StudyHub-zh-CN.pptx) and [PDF](StudyHub-Slides-zh-CN.pdf) follow the same page numbers. The private submission needs the four names and student IDs in place of A, B, C and D. Open the [rehearsal timer](rehearse.html) locally for the two practice rounds.
 
 ## Running order
 
-The English talk runs for 15 minutes, including two recordings. Finish the spoken lines on slides 7 and 18 before playing the clips. Keep the timer running. The remaining five minutes of the 20-minute limit are available for transitions or delays. Q&A follows the presentation.
+The English talk runs for 15 minutes, including the monitoring clip on slide 18. Play it after the explanation. Keep the timer running. The remaining five minutes of the 20-minute limit are available for transitions or delays. Q&A follows the presentation.
 
-The course settings screen is a Vue preview. The student recording uses local keyword search. Slides 12–14 explain the WeKnora and model integration.
+The course settings screen is a Vue preview. The Q&A screenshot shows local retrieval. Slides 12–14 explain the WeKnora and model integration.
 
 | Speaker | Time | Budget | Slides | Focus |
 | --- | --- | --- | --- | --- |
-| A | 0:00–3:10 | 3:10 | 1–8 | Product, Vue, course controls, student recording and results |
+| A | 0:00–3:10 | 3:10 | 1–8 | Product, Vue, course controls, citations, exams and results |
 | B | 3:10–6:50 | 3:40 | 9–11 | Service boundaries, permissions, PostgreSQL, JMS and JTA |
 | C | 6:50–10:30 | 3:40 | 12–14 | WeKnora, source verification, grading, retries and statistics |
 | D | 10:30–15:00 | 4:30 | 15–21 | Deployment, monitoring clip, AI oversight, collaboration and closing |
@@ -43,13 +43,11 @@ Here’s the owner menu in our preview. Renaming keeps the notes. A transfer cha
 
 ### Slide 7, 1:58–2:50
 
-In this offline recording, watch for the citation. It works the same way in chat, exam feedback and the mistake list.
-
-*Play the [37-second student recording](evidence/student.mp4) now. Return to slide 8 at 2:50.*
+When students ask a question, they can see the filename right below the answer. Clicking it opens the relevant passage, so they can check the wording without leaving the conversation. They can also download the full PDF for more context. To practise, students choose a topic and answer five questions. After they submit, each explanation includes the same link back to the notes. If they miss a question, they can revisit that passage in the mistake list.
 
 ### Slide 8, 2:50–3:10
 
-The student got four out of five, then corrected the mistake. The retry list is clear, and the overall score is five out of six. B will explain the backend.
+Correcting a mistake clears it from the list. The statistics still count both attempts. Here, four out of five plus one correct retry gives five out of six overall. B will explain the backend.
 
 ## Speaker handoffs and questions
 
