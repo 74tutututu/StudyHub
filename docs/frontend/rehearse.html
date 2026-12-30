@@ -26,7 +26,7 @@ summary{cursor:pointer;color:#3047c7}li{margin-bottom:5px}
 <select id="round" aria-label="Practice round">
 <option>Round 1 · Timed talk</option><option>Round 2 · Offline and questions</option>
 </select></header>
-<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE in StudyHub</a><a href="StudyHub-Slides.pdf#page=4" target="_blank">Vue frontend</a><a href="StudyHub-Slides.pdf#page=9" target="_blank">Service architecture</a><a href="StudyHub-Slides.pdf#page=19" target="_blank">AI oversight</a><a href="StudyHub-Slides.pdf#page=20" target="_blank">Collaboration</a><a href="StudyHub-Slides.pdf#page=21" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a><a href="evidence/student.mp4" target="_blank">Student recording</a></nav>
+<nav><a href="StudyHub-Slides.pdf" target="_blank">English slides</a><a lang="zh-CN" href="StudyHub-Slides-zh-CN.pdf" target="_blank">中文幻灯片</a><a href="StudyHub-Slides.pdf#page=3" target="_blank">AI4SE in StudyHub</a><a href="StudyHub-Slides.pdf#page=4" target="_blank">Vue frontend</a><a href="StudyHub-Slides.pdf#page=9" target="_blank">Service architecture</a><a href="StudyHub-Slides.pdf#page=19" target="_blank">AI oversight</a><a href="StudyHub-Slides.pdf#page=20" target="_blank">Collaboration</a><a href="StudyHub-Slides.pdf#page=21" target="_blank">Ten bonus items</a><a href="StudyHub-Frontend.pdf" target="_blank">User guide</a></nav>
 <section>
 <div id="target"></div>
 <time id="clock">00:00</time>
@@ -65,15 +65,10 @@ function showQuestions() {
 addEventListener('hashchange', showQuestions)
 showQuestions()
 </script>
-<details>
-<summary>Slide 7 · Play the 37-second student recording</summary>
-<p>Recorded with local Java services and keyword search. The invitation code is hidden.</p>
-<video src="evidence/student.mp4" preload="metadata" controls playsinline></video>
-</details>
 </main>
 <script>
 const slots=[
- ["A",190,"1–8","Introduce the course library and the Vue workspace. Play the 37-second clip on slide 7 and return to slide 8 at 2:50.","Show the course tabs and explain how the browser preserves answers."],
+ ["A",190,"1–8","Introduce the course library and the Vue workspace. Explain how to check a citation, take a quiz and revisit a mistake. Compare retries with the overall score.","Show the course tabs and explain how the browser preserves answers."],
  ["B",220,"9–11","Use the architecture diagram to explain JWT, course membership, storage, JMS and JTA.","Follow an upload from the course page to the indexing worker."],
  ["C",220,"12–14","Follow a question through WeKnora and Review. Explain grading, the mistake list and statistics.","Explain how the same record produces a retry list and a cumulative score."],
  ["D",270,"15–21","Show GitHub Actions, GHCR, Compose, Nginx, rollback and Grafana. Play the 19-second clip on slide 18. At 13:10, cover AI oversight, peer review and the ten highlights.","Explain how a rollback keeps the databases and why version compatibility matters."]
@@ -88,7 +83,7 @@ function draw(){
  el("clock").textContent=fmt(total)
  el("clock").classList.toggle("late",total>=900||!!slot&&used>slot[1])
  document.querySelector("progress").value=total
- el("target").textContent="15:00 including both clips  /  20:00 limit  /  Q&A follows"
+ el("target").textContent="15:00 including the monitoring clip  /  20:00 limit  /  Q&A follows"
  el("speaker").textContent=slot?slot[0]+"   ·   Slides "+slot[2]+"   ·   "+fmt(used)+" of "+fmt(slot[1]):"Round complete"
  el("cue").textContent=slot?slot[3+el("round").selectedIndex]:total>900?"Over the 15-minute target by "+fmt(total-900):"Time left in the 15-minute plan: "+fmt(900-total)
  el("play").textContent=at===null?(elapsed?"Resume":"Start"):"Pause"

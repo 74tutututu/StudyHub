@@ -6,7 +6,7 @@
 
 [英文 PPT](StudyHub.pptx) · [英文 PDF](StudyHub-Slides.pdf) · [中文 PPT](StudyHub-zh-CN.pptx) · [中文 PDF](StudyHub-Slides-zh-CN.pdf) · [七道双语答辩题](rehearse.html#questions)
 
-两版各 21 页，分为 A、B、C、D 四节。按[英文讲稿](defence.md)安排 15 分钟，A 讲 3 分 10 秒，B 和 C 各讲 3 分 40 秒，D 讲 4 分 30 秒。第 7 页的 37 秒学生录屏和第 18 页的 19 秒监控录屏已计入。20 分钟上限内另留 5 分钟机动，展示结束后再答问。公开版封面仅保留 A、B、C、D，姓名和学号仅放在私有提交版。
+两版各 21 页，分为 A、B、C、D 四节。按[英文讲稿](defence.md)安排 15 分钟，A 讲 3 分 10 秒，B 和 C 各讲 3 分 40 秒，D 讲 4 分 30 秒。第 7 页直接讲解引用问答和模拟考试。第 18 页的 19 秒监控录屏已计入。20 分钟上限内另留 5 分钟机动，展示结束后再答问。公开版封面仅保留 A、B、C、D，姓名和学号仅放在私有提交版。
 
 | 页码 | 分工和讲解重点 |
 | --- | --- |
@@ -16,7 +16,7 @@
 | 15–18 | D 讲 [Actions 与 GHCR](https://github.com/74tutututu/StudyHub/blob/f2b450b/.github/workflows/publish.yml)、[预发布环境](https://github.com/74tutututu/StudyHub/blob/f2b450b/docker-compose.yml)、Nginx、部署回滚和监控。 |
 | 19–21 | D 代表全组讲 AI 任务和核验、跨成员协作、实际问题与修复，再列出十项工程加分项和展示页码。 |
 
-分工见[协作说明](../StudyHub-四人分工与工作流程.md)。讲者备注包含各页的代码和资料链接。[课程管理](https://github.com/74tutututu/StudyHub/pull/31)已合入 A 分支，截图来自前端预览。学生录屏使用离线检索，保留原始中文界面，现场用英文讲解。第 20 页复盘 [#29](https://github.com/74tutututu/StudyHub/pull/29)、[#11](https://github.com/74tutututu/StudyHub/pull/11) 和 [#31](https://github.com/74tutututu/StudyHub/pull/31)。
+分工见[协作说明](../StudyHub-四人分工与工作流程.md)。讲者备注包含各页的代码和资料链接。[课程管理](https://github.com/74tutututu/StudyHub/pull/31)已合入 A 分支，截图来自前端预览。第 7 页的问答截图使用离线检索，现场用英文讲解。第 20 页复盘 [#29](https://github.com/74tutututu/StudyHub/pull/29)、[#11](https://github.com/74tutututu/StudyHub/pull/11) 和 [#31](https://github.com/74tutututu/StudyHub/pull/31)。
 
 ## 12 月 29 日 · 离线出卷与交卷联调
 
